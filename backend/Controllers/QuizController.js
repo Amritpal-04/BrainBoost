@@ -138,6 +138,7 @@ const summary = async (req, res) => {
           total: attempt.total,
           createdAt: attempt.createdAt,
         })),
+        activityDates: attempts.map((attempt) => attempt.createdAt),
       },
     });
   } catch (error) {
