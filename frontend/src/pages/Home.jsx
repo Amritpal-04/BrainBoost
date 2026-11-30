@@ -253,62 +253,207 @@ function ActivityStreak({ summary }) {
   });
   const firstWeekday = start.getDay();
   const weekCount = Math.ceil((firstWeekday + days.length) / 7);
-  const monthStarts = [];
-  const months = days.reduce((labels, date, index) => {
-    if (date.getDate() === 1) {
-      const week = Math.floor((firstWeekday + index) / 7);
-      monthStarts.push(week);
-      labels.push({ label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(date), week });
-    }
-    return labels;
-  }, []);
-  const separatorWeeks = [...new Set(monthStarts.slice(1))];
-  const displayWeek = (week) => week + separatorWeeks.filter((separator) => separator <= week).length;
-  const displayWeekCount = weekCount + separatorWeeks.length;
   const activeDays = [...new Set(activeDates.filter((date) => date >= start && date <= today).map(keyFor))].length;
+  const weeklyActivity = Array.from({ length: weekCount }, () => ({ activeDays: 0, rounds: 0, start: null, end: null }));
+  const practiceDaysByWeekday = Array(7).fill(0);
+  const monthlyActivity = new Map();
+  days.forEach((date, index) => {
+    const week = Math.floor((firstWeekday + index) / 7);
+    const activity = weeklyActivity[week];
+    const rounds = counts.get(keyFor(date)) ?? 0;
+    const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+    if (!monthlyActivity.has(monthKey)) {
+      monthlyActivity.set(monthKey, {
+        label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(date),
+        year: date.getFullYear(),
+        activeDays: 0,
+        rounds: 0,
+      });
+    }
+    const month = monthlyActivity.get(monthKey);
+    month.rounds += rounds;
+    if (rounds > 0) {
+      month.activeDays += 1;
+      practiceDaysByWeekday[date.getDay()] += 1;
+    }
+    activity.start ??= date;
+    activity.end = date;
+    activity.rounds += rounds;
+    if (rounds > 0) activity.activeDays += 1;
+  });
+  const monthlyActivityList = [...monthlyActivity.values()];
+  const busiestMonth = monthlyActivityList.reduce(
+    (best, month) => (month.activeDays > (best?.activeDays ?? 0) ? month : best),
+    null,
+  );
+  const mostConsistentWeekday = practiceDaysByWeekday.indexOf(Math.max(...practiceDaysByWeekday));
+  const roundsInPastYear = weeklyActivity.reduce((total, week) => total + week.rounds, 0);
+  const averageActiveDaysPerWeek = activeDays / 52.14;
+  const arcPathForWeek = (index) => {
+    const segmentAngle = (360 / weekCount) * 0.7;
+    const startAngle = -90 + (360 / weekCount) * index + (360 / weekCount - segmentAngle) / 2;
+    const endAngle = startAngle + segmentAngle;
+    const point = (angle) => {
+      const radians = (angle * Math.PI) / 180;
+      return [100 + 78 * Math.cos(radians), 100 + 78 * Math.sin(radians)];
+    };
+    const [startX, startY] = point(startAngle);
+    const [endX, endY] = point(endAngle);
+    return `M ${startX} ${startY} A 78 78 0 0 1 ${endX} ${endY}`;
+  };
+  const weekColor = (activeWeekDays) => {
+    if (activeWeekDays === 0) return "#334155";
+    if (activeWeekDays < 3) return "#8b5cf6";
+    if (activeWeekDays < 5) return "#f97316";
+    return "#fbbf24";
+  };
 
   return (
-    <section aria-labelledby="streak-heading" className={`${panelClass} p-5 sm:p-6`}>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
-          <Flame size={20} aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="streak-heading" className="text-lg font-extrabold">Practice streak</h2>
-          <p className="text-sm text-slate-600">Your activity over the past year</p>
-        </div>
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3">
-        <p className="flex items-baseline gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
-          <strong className="text-xl leading-none text-slate-900">{activeDays}</strong><span>active days</span>
-        </p>
-        <p className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
-          <span>Current streak</span><strong className="whitespace-nowrap text-slate-900">{currentStreak} {currentStreak === 1 ? "day" : "days"}</strong>
-        </p>
-        <p className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
-          <span>Longest streak</span><strong className="whitespace-nowrap text-slate-900">{maxStreak} {maxStreak === 1 ? "day" : "days"}</strong>
-        </p>
-      </div>
-      <div className="mt-4 overflow-x-auto pb-2" role="img" aria-label={`Practice activity calendar for the past year. ${activeDays} active days, current streak ${currentStreak} days, longest streak ${maxStreak} days.`}>
-        <div className="min-w-[640px]">
-          <div className="mb-2 grid h-5 items-end text-xs font-medium text-slate-600" style={{ gridTemplateColumns: `repeat(${displayWeekCount}, minmax(0, 1fr))` }}>
-            {months.map(({ week, label }) => (
-              <span key={`${week}-${label}`} className="whitespace-nowrap" style={{ gridColumn: `${displayWeek(week) + 1} / span 2` }}>{label}</span>
-            ))}
+    <section aria-labelledby="streak-heading" className="relative isolate overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#101827] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-7">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-violet-500/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/4 size-64 rounded-full bg-orange-400/10 blur-3xl" />
+      <div className="relative">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-orange-300/20 bg-orange-400/10 text-amber-300">
+              <Flame size={21} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[11px] font-extrabold tracking-[0.2em] text-amber-300">YOUR LEARNING RHYTHM</p>
+              <h2 id="streak-heading" className="mt-1 text-xl font-black tracking-tight sm:text-2xl">Small wins, adding up</h2>
+            </div>
           </div>
-          <div className="grid grid-flow-col grid-rows-7 gap-x-1 gap-y-1" style={{ gridTemplateColumns: `repeat(${displayWeekCount}, minmax(0, 1fr))` }}>
-            {days.map((date, index) => {
-              const count = counts.get(keyFor(date)) ?? 0;
-              const intensity = count === 0 ? "bg-slate-100" : count === 1 ? "bg-violet-200" : count < 4 ? "bg-violet-400" : "bg-violet-700";
-              const week = Math.floor((firstWeekday + index) / 7);
-              const weekday = ((firstWeekday + index) % 7) + 1;
-              return <span key={keyFor(date)} title={`${date.toLocaleDateString()}: ${count} ${count === 1 ? "test" : "tests"}`} className={`size-[9px] justify-self-center rounded-[2px] ${intensity}`} style={{ gridColumn: displayWeek(week) + 1, gridRow: weekday }} />;
-            })}
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold tracking-wide text-slate-300">
+            LAST 365 DAYS
+          </span>
+        </div>
+        <div className="mt-7 grid items-center gap-7 sm:grid-cols-[minmax(12rem,0.9fr)_minmax(0,1.1fr)] sm:gap-8">
+          <div className="mx-auto w-full max-w-[15rem]">
+            <div className="relative aspect-square" role="img" aria-label={`Weekly practice rhythm for the past year: ${activeDays} active days, current streak ${currentStreak} days, longest streak ${maxStreak} days.`}>
+              <svg viewBox="0 0 200 200" className="size-full" aria-hidden="true">
+                <circle cx="100" cy="100" r="78" fill="none" stroke="#1e293b" strokeWidth="9" />
+                {weeklyActivity.map((week, index) => (
+                  <path
+                    key={index}
+                    d={arcPathForWeek(index)}
+                    fill="none"
+                    stroke={weekColor(week.activeDays)}
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                  >
+                    <title>
+                      {week.start?.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – {week.end?.toLocaleDateString(undefined, { month: "short", day: "numeric" })}: {week.activeDays} active {week.activeDays === 1 ? "day" : "days"}, {week.rounds} {week.rounds === 1 ? "round" : "rounds"}
+                    </title>
+                  </path>
+                ))}
+              </svg>
+              <div className="absolute inset-0 grid place-items-center text-center">
+                <div>
+                  <p className="text-5xl font-black leading-none tracking-tighter text-white">{activeDays}</p>
+                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">active days</p>
+                </div>
+              </div>
+            </div>
+            <p className="mt-2 text-center text-xs font-medium text-slate-400">Each orbit segment is one week</p>
+          </div>
+          <div className="grid gap-3">
+            <div className="rounded-2xl border border-orange-300/15 bg-linear-to-br from-orange-400/15 to-rose-400/5 p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-orange-200">Current streak</p>
+                  <p className="mt-2 text-4xl font-black tracking-tight text-white">
+                    {currentStreak}<span className="ml-2 text-base font-bold text-orange-100">{currentStreak === 1 ? "day" : "days"}</span>
+                  </p>
+                </div>
+                <span className="grid size-11 place-items-center rounded-xl bg-orange-300/15 text-amber-300">
+                  <Flame size={22} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-orange-50/80">
+                {currentStreak > 0
+                  ? "You're building a great rhythm. Keep the momentum going!"
+                  : "One quick practice is all it takes to start a new streak."}
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Personal best</p>
+                <p className="mt-1 text-sm text-slate-300">Your longest run so far</p>
+              </div>
+              <p className="whitespace-nowrap text-xl font-black text-white">
+                {maxStreak}<span className="ml-1.5 text-sm font-bold text-slate-400">{maxStreak === 1 ? "day" : "days"}</span>
+              </p>
+            </div>
           </div>
         </div>
-      </div>
-      <div className="mt-1 flex items-center justify-end gap-2 text-xs font-medium text-slate-600" aria-hidden="true">
-        <span>Less</span><span className="size-3 rounded-[2px] bg-slate-100" /><span className="size-3 rounded-[2px] bg-violet-200" /><span className="size-3 rounded-[2px] bg-violet-400" /><span className="size-3 rounded-[2px] bg-violet-700" /><span>More</span>
+        <div className="mt-7 grid gap-5 border-t border-white/10 pt-6">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Rounds in 365 days</p>
+              <p className="mt-1 text-2xl font-black text-white">{roundsInPastYear}</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Active days / week</p>
+              <p className="mt-1 text-2xl font-black text-white">{averageActiveDaysPerWeek.toFixed(1)}</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Most consistent day</p>
+              <p className="mt-1 text-2xl font-black text-white">
+                {activeDays > 0
+                  ? new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(new Date(2024, 0, 7 + mostConsistentWeekday))
+                  : "—"}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {activeDays > 0 ? `${practiceDaysByWeekday[mostConsistentWeekday]} practice days` : "No activity yet"}
+              </p>
+            </div>
+          </div>
+          <div>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-white">Practice days by month</h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  {busiestMonth
+                    ? `Your busiest month was ${busiestMonth.label} ${busiestMonth.year} with ${busiestMonth.activeDays} active ${busiestMonth.activeDays === 1 ? "day" : "days"}.`
+                    : "Your monthly activity will appear here."}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-slate-400">Active days</span>
+            </div>
+            <div className="flex items-end gap-1.5 sm:gap-2">
+              {monthlyActivityList.map((month) => {
+                const maxMonthDays = Math.max(1, ...monthlyActivityList.map((item) => item.activeDays));
+                const barHeight = month.activeDays === 0 ? 3 : Math.max(8, (month.activeDays / maxMonthDays) * 100);
+                return (
+                  <div
+                    key={`${month.year}-${month.label}`}
+                    className="min-w-0 flex-1 text-center"
+                    title={`${month.label} ${month.year}: ${month.activeDays} active ${month.activeDays === 1 ? "day" : "days"}, ${month.rounds} ${month.rounds === 1 ? "round" : "rounds"}`}
+                  >
+                    <div className="flex h-20 items-end justify-center rounded-lg bg-white/[0.03] px-1 pb-1">
+                      <span
+                        className="w-full max-w-5 rounded-full bg-linear-to-t from-violet-500 to-amber-300 transition-[height]"
+                        style={{ height: `${barHeight}%` }}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span className="mt-2 block truncate text-[10px] font-semibold text-slate-400">{month.label}</span>
+                    <span className="mt-0.5 block text-[10px] font-bold text-slate-300">{month.activeDays}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-xs font-semibold text-slate-400 sm:justify-end" aria-label="Weekly activity legend">
+          <span>Days practiced per week</span>
+          {[["#334155", "0"], ["#8b5cf6", "1–2"], ["#f97316", "3–4"], ["#fbbf24", "5–7"]].map(([color, label]) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -479,6 +624,9 @@ export function StudentProfile() {
       </section>
       <ActivityStreak summary={summary} />
       </div>
+      <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
+        © 2026 BrainBoost. All rights reserved.
+      </footer>
     </>
   );
 }
