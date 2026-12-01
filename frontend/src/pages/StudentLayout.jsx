@@ -52,8 +52,8 @@ export default function StudentLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-violet-100 bg-white">
+    <div className="min-h-screen text-slate-900">
+      <header className="glass-surface border-b border-violet-100">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-4 px-4 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
           <Link to="/home" className="my-4 flex w-fit items-center gap-2.5 rounded-lg font-extrabold tracking-tight">
             <span className="grid size-9 place-items-center rounded-xl bg-violet-700 text-white">
@@ -100,7 +100,7 @@ export default function StudentLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
+      <main className="glass-surface mx-auto my-5 max-w-7xl rounded-[1.75rem] border border-white/50 px-4 py-6 sm:px-8 sm:py-9">
         <Outlet context={{ user, name, initials }} />
       </main>
     </div>

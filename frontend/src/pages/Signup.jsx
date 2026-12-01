@@ -143,7 +143,7 @@ function Signup() {
 
   return (
     <main className="auth-page flex min-h-screen items-center justify-center bg-gradient-to-br from-violet-50 via-white to-cyan-50 px-4 py-10">
-      <section className={`grid w-full overflow-hidden rounded-[2rem] bg-white shadow-2xl shadow-violet-950/10 ${
+      <section className={`glass-surface grid w-full overflow-hidden rounded-[2rem] border border-white/60 shadow-2xl shadow-violet-950/10 ${
         step === 2 ? "max-w-6xl md:grid-cols-[2fr_3fr]" : "max-w-5xl md:grid-cols-2"
       }`}>
         <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-12 text-white md:flex">

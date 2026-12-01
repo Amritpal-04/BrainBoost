@@ -7,8 +7,8 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   Clock3,
-  Flame,
   Lightbulb,
+  Snowflake,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -215,7 +215,40 @@ function ActivityPanel({ showViewAll = false, summary }) {
   );
 }
 
+function StreakFire({ intense = false }) {
+  return (
+    <svg
+      viewBox="0 0 160 188"
+      width={intense ? 88 : 80}
+      height={intense ? 103 : 94}
+      className={`streak-fire-art ${intense ? "streak-fire-art--intense" : ""}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <ellipse className="streak-fire-shadow" cx="80" cy="178" rx="49" ry="4" fill="#94a3b8" />
+      <g className="streak-fire-body">
+        <path
+          className="streak-fire-outer"
+          fill="#dc3a45"
+          d="M80 7C74 28 86 43 105 57c23 17 39 41 32 66-7 28-30 47-58 48-30 1-55-14-62-39-7-24 7-54 22-75-2 21 9 32 20 27 12-5 5-22 6-35C66 32 71 18 80 7Z"
+        />
+        <path
+          className="streak-fire-middle"
+          fill="#fb873c"
+          d="M82 56c-9 19 0 32-14 47-7 8-17 8-25 1-11 18-8 36 4 49 11 12 33 16 52 8 20-8 27-25 21-43-5-16-20-27-28-39-5-8-8-15-10-23Z"
+        />
+        <path
+          className="streak-fire-core"
+          fill="#ffd45c"
+          d="M81 103c-9 13-5 23-14 32-6 6-11 4-16-1-3 13 4 24 16 28 13 5 28-1 32-11 5-12-8-24-14-33-2-5-4-10-4-15Z"
+        />
+      </g>
+    </svg>
+  );
+}
+
 function ActivityStreak({ summary }) {
+  const [activeMonthKey, setActiveMonthKey] = useState(null);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const start = new Date(today);
@@ -230,20 +263,31 @@ function ActivityStreak({ summary }) {
     }
   });
   const keyFor = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-  const activeDates = [...counts.keys()].map((key) => new Date(key));
-  const hasActivity = (date) => (counts.get(keyFor(date)) ?? 0) > 0;
+  const activeDates = [...counts.keys()].map((key) => {
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(year, month, day);
+  });
+  const sortedDates = [...activeDates].sort((a, b) => a - b);
+  const dayDifference = (later, earlier) => Math.round((later - earlier) / 86400000);
+  const lastPracticeDate = sortedDates[sortedDates.length - 1];
+  const daysSinceLastPractice = lastPracticeDate ? dayDifference(today, lastPracticeDate) : Infinity;
+  const hasPracticeHistory = sortedDates.length > 0;
+  const practicedToday = daysSinceLastPractice === 0;
   let currentStreak = 0;
-  const streakCursor = new Date(today);
-  if (!hasActivity(streakCursor)) streakCursor.setDate(streakCursor.getDate() - 1);
-  while (hasActivity(streakCursor)) {
-    currentStreak += 1;
-    streakCursor.setDate(streakCursor.getDate() - 1);
+  if (daysSinceLastPractice >= 0 && daysSinceLastPractice <= 3) {
+    currentStreak = 1;
+    for (let index = sortedDates.length - 1; index > 0; index -= 1) {
+      if (dayDifference(sortedDates[index], sortedDates[index - 1]) > 3) break;
+      currentStreak += 1;
+    }
   }
+  const isStreakFrozen = currentStreak > 0 && !practicedToday;
+  const graceDaysLeft = isStreakFrozen ? 4 - daysSinceLastPractice : 0;
+  const streakExpired = hasPracticeHistory && currentStreak === 0;
   let maxStreak = 0;
   let run = 0;
-  const sortedDates = [...activeDates].sort((a, b) => a - b);
   sortedDates.forEach((date, index) => {
-    run = index > 0 && (date - sortedDates[index - 1]) / 86400000 === 1 ? run + 1 : 1;
+    run = index > 0 && dayDifference(date, sortedDates[index - 1]) <= 3 ? run + 1 : 1;
     maxStreak = Math.max(maxStreak, run);
   });
   const days = Array.from({ length: 365 }, (_, index) => {
@@ -264,6 +308,8 @@ function ActivityStreak({ summary }) {
     const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
     if (!monthlyActivity.has(monthKey)) {
       monthlyActivity.set(monthKey, {
+        key: monthKey,
+        monthIndex: date.getMonth(),
         label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(date),
         year: date.getFullYear(),
         activeDays: 0,
@@ -282,6 +328,23 @@ function ActivityStreak({ summary }) {
     if (rounds > 0) activity.activeDays += 1;
   });
   const monthlyActivityList = [...monthlyActivity.values()];
+  const selectedMonthKey = activeMonthKey ?? monthlyActivityList[monthlyActivityList.length - 1]?.key;
+  const selectedMonth = monthlyActivityList.find((month) => month.key === selectedMonthKey);
+  const selectedMonthStart = new Date(selectedMonth.year, selectedMonth.monthIndex, 1);
+  const selectedMonthDays = Array.from(
+    { length: new Date(selectedMonth.year, selectedMonth.monthIndex + 1, 0).getDate() },
+    (_, index) => {
+      const date = new Date(selectedMonth.year, selectedMonth.monthIndex, index + 1);
+      const inPeriod = date >= start && date <= today;
+      return {
+        day: index + 1,
+        date,
+        inPeriod,
+        rounds: inPeriod ? counts.get(keyFor(date)) ?? 0 : 0,
+      };
+    },
+  );
+  const maxMonthDays = Math.max(1, ...monthlyActivityList.map((month) => month.activeDays));
   const busiestMonth = monthlyActivityList.reduce(
     (best, month) => (month.activeDays > (best?.activeDays ?? 0) ? month : best),
     null,
@@ -316,7 +379,7 @@ function ActivityStreak({ summary }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-orange-300/20 bg-orange-400/10 text-amber-300">
-              <Flame size={21} aria-hidden="true" />
+              <Sparkles size={21} aria-hidden="true" />
             </span>
             <div>
               <p className="text-[11px] font-extrabold tracking-[0.2em] text-amber-300">YOUR LEARNING RHYTHM</p>
@@ -329,7 +392,7 @@ function ActivityStreak({ summary }) {
         </div>
         <div className="mt-7 grid items-center gap-7 sm:grid-cols-[minmax(12rem,0.9fr)_minmax(0,1.1fr)] sm:gap-8">
           <div className="mx-auto w-full max-w-[15rem]">
-            <div className="relative aspect-square" role="img" aria-label={`Weekly practice rhythm for the past year: ${activeDays} active days, current streak ${currentStreak} days, longest streak ${maxStreak} days.`}>
+            <div className="relative aspect-square" role="img" aria-label={`Weekly practice rhythm for the past year: ${activeDays} active days, current streak ${currentStreak} ${currentStreak === 1 ? "day" : "days"}${isStreakFrozen ? ", frozen" : ""}, longest streak ${maxStreak} ${maxStreak === 1 ? "day" : "days"}.`}>
               <svg viewBox="0 0 200 200" className="size-full" aria-hidden="true">
                 <circle cx="100" cy="100" r="78" fill="none" stroke="#1e293b" strokeWidth="9" />
                 {weeklyActivity.map((week, index) => (
@@ -357,22 +420,28 @@ function ActivityStreak({ summary }) {
             <p className="mt-2 text-center text-xs font-medium text-slate-400">Each orbit segment is one week</p>
           </div>
           <div className="grid gap-3">
-            <div className="rounded-2xl border border-orange-300/15 bg-linear-to-br from-orange-400/15 to-rose-400/5 p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-orange-200">Current streak</p>
-                  <p className="mt-2 text-4xl font-black tracking-tight text-white">
-                    {currentStreak}<span className="ml-2 text-base font-bold text-orange-100">{currentStreak === 1 ? "day" : "days"}</span>
-                  </p>
-                </div>
-                <span className="grid size-11 place-items-center rounded-xl bg-orange-300/15 text-amber-300">
-                  <Flame size={22} aria-hidden="true" />
-                </span>
+            <div className={`rounded-2xl border p-4 sm:p-5 ${isStreakFrozen ? "border-cyan-300/20 bg-linear-to-br from-cyan-400/15 to-blue-400/5" : "border-orange-300/15 bg-linear-to-br from-orange-400/15 to-rose-400/5"}`}>
+              <p className={`text-center text-xs font-extrabold uppercase tracking-[0.16em] ${isStreakFrozen ? "text-cyan-200" : "text-orange-200"}`}>
+                {isStreakFrozen ? "Streak frozen" : streakExpired ? "Start a new streak" : "Current streak"}
+              </p>
+              <div className="mt-2 flex flex-col items-center text-center">
+                {isStreakFrozen
+                  ? <Snowflake size={48} className="streak-freeze-animation text-cyan-200" aria-hidden="true" />
+                  : <StreakFire intense={currentStreak === 0} />}
+                <p className="mt-1 text-4xl font-black tracking-tight text-white">
+                  {currentStreak}<span className={`ml-2 text-base font-bold ${isStreakFrozen ? "text-cyan-100" : "text-orange-100"}`}>{currentStreak === 1 ? "day" : "days"}</span>
+                </p>
               </div>
-              <p className="mt-3 text-sm leading-6 text-orange-50/80">
-                {currentStreak > 0
-                  ? "You're building a great rhythm. Keep the momentum going!"
-                  : "One quick practice is all it takes to start a new streak."}
+              <p className={`mt-3 text-center text-sm leading-6 ${isStreakFrozen ? "text-cyan-50/80" : "text-orange-50/80"}`}>
+                {isStreakFrozen
+                  ? `Your ${currentStreak}-day streak is frozen. Practice within ${graceDaysLeft} ${graceDaysLeft === 1 ? "day" : "days"} to keep it.`
+                  : currentStreak > 0
+                    ? practicedToday
+                      ? "Today's practice added to your streak—keep it burning!"
+                      : "Practice today to keep your streak burning."
+                    : streakExpired
+                      ? "Your grace period ended. Practice today to start a new streak."
+                      : "Complete a practice today to ignite your first streak."}
               </p>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5">
@@ -394,7 +463,7 @@ function ActivityStreak({ summary }) {
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Active days / week</p>
-              <p className="mt-1 text-2xl font-black text-white">{averageActiveDaysPerWeek.toFixed(1)}</p>
+              <p className="mt-1 text-2xl font-black text-white">{averageActiveDaysPerWeek.toFixed(2)}</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Most consistent day</p>
@@ -418,17 +487,22 @@ function ActivityStreak({ summary }) {
                     : "Your monthly activity will appear here."}
                 </p>
               </div>
-              <span className="text-xs font-semibold text-slate-400">Active days</span>
+              <span className="text-xs font-semibold text-slate-400">Hover or select a month for daily details</span>
             </div>
             <div className="flex items-end gap-1.5 sm:gap-2">
               {monthlyActivityList.map((month) => {
-                const maxMonthDays = Math.max(1, ...monthlyActivityList.map((item) => item.activeDays));
                 const barHeight = month.activeDays === 0 ? 3 : Math.max(8, (month.activeDays / maxMonthDays) * 100);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={`${month.year}-${month.label}`}
-                    className="min-w-0 flex-1 text-center"
+                    className={`min-w-0 flex-1 rounded-lg px-0.5 pb-1 text-center outline-none transition-colors hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-amber-300 ${selectedMonth.key === month.key ? "bg-white/[0.06]" : ""}`}
                     title={`${month.label} ${month.year}: ${month.activeDays} active ${month.activeDays === 1 ? "day" : "days"}, ${month.rounds} ${month.rounds === 1 ? "round" : "rounds"}`}
+                    aria-label={`${month.label} ${month.year}: ${month.activeDays} active ${month.activeDays === 1 ? "day" : "days"}, ${month.rounds} practice ${month.rounds === 1 ? "round" : "rounds"}. Show daily details.`}
+                    aria-pressed={selectedMonth.key === month.key}
+                    onMouseEnter={() => setActiveMonthKey(month.key)}
+                    onFocus={() => setActiveMonthKey(month.key)}
+                    onClick={() => setActiveMonthKey(month.key)}
                   >
                     <div className="flex h-20 items-end justify-center rounded-lg bg-white/[0.03] px-1 pb-1">
                       <span
@@ -439,9 +513,62 @@ function ActivityStreak({ summary }) {
                     </div>
                     <span className="mt-2 block truncate text-[10px] font-semibold text-slate-400">{month.label}</span>
                     <span className="mt-0.5 block text-[10px] font-bold text-slate-300">{month.activeDays}</span>
-                  </div>
+                  </button>
                 );
               })}
+            </div>
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="text-sm font-extrabold text-white">
+                  Daily practice · {selectedMonth.label} {selectedMonth.year}
+                </h4>
+                <span className="text-xs font-semibold text-slate-400">
+                  {selectedMonth.rounds} {selectedMonth.rounds === 1 ? "round" : "rounds"} total
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1" aria-label={`Daily practice rounds for ${selectedMonth.label} ${selectedMonth.year}`}>
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
+                  <span key={weekday} className="pb-1 text-center text-[10px] font-bold text-slate-500">{weekday}</span>
+                ))}
+                {Array.from({ length: selectedMonthStart.getDay() }, (_, index) => (
+                  <span key={`blank-${index}`} aria-hidden="true" />
+                ))}
+                {selectedMonthDays.map((day) => {
+                  const activityClass = day.rounds === 0
+                    ? "bg-white/[0.04] text-slate-400"
+                    : day.rounds === 1
+                      ? "bg-violet-500/25 text-violet-100"
+                      : day.rounds < 4
+                        ? "bg-orange-500/25 text-orange-100"
+                        : "bg-amber-400/25 text-amber-100";
+                  const dateLabel = day.date.toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  });
+                  return (
+                    <button
+                      key={day.day}
+                      type="button"
+                      disabled={!day.inPeriod}
+                      title={day.inPeriod
+                        ? `${dateLabel}: ${day.rounds} practice ${day.rounds === 1 ? "round" : "rounds"}`
+                        : `${dateLabel}: outside the last 365 days`}
+                      aria-label={day.inPeriod
+                        ? `${dateLabel}: ${day.rounds} practice ${day.rounds === 1 ? "round" : "rounds"}`
+                        : `${dateLabel}: outside the tracked period`}
+                      className={`flex min-h-10 flex-col items-center justify-center rounded-md text-[10px] font-bold leading-tight transition-colors ${day.inPeriod ? `${activityClass} hover:ring-1 hover:ring-white/50` : "cursor-not-allowed bg-white/[0.02] text-slate-600"}`}
+                    >
+                      <span>{day.day}</span>
+                      <span className="mt-0.5 text-[9px] opacity-80">{day.inPeriod ? day.rounds : "·"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">
+                Hover a date to see its exact practice count. Dates outside the 365-day window are dimmed.
+              </p>
             </div>
           </div>
         </div>
@@ -549,80 +676,82 @@ export function StudentProfile() {
     <>
       <h1 className="text-3xl font-black tracking-tight">Profile</h1>
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.6fr)]">
-      <section aria-label="Account details" className={`p-6 ${panelClass}`}>
-        <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-violet-100 text-xl font-extrabold text-violet-800">{initials}</span>
-        <dl className="mt-5 grid gap-4">
+        <section aria-label="Account details" className={`p-6 ${panelClass}`}>
           <div>
-            <dt className="text-sm font-medium text-slate-600">Display name</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{name}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Email address</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{user?.email || "Unavailable"}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Username</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{user?.username ? `@${user.username}` : "Unavailable"}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Birthday</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{formatBirthDate(user?.birthDate)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Age</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">
-              {age == null ? "Unavailable" : `${age} years old`}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Gender</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{genderLabels[user?.gender] || "Unavailable"}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Phone number</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{user?.phoneNumber || "Unavailable"}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-slate-600">Phone country</dt>
-            <dd className="mt-1 wrap-anywhere font-bold">{user?.phoneCountry || "Unavailable"}</dd>
-          </div>
-          {user?.educationLevel && (
-            <div>
-              <dt className="text-sm font-medium text-slate-600">Education level</dt>
-              <dd className="mt-1 wrap-anywhere font-bold">{educationLevelLabels[user.educationLevel] || user.educationLevel}</dd>
+            <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-violet-100 text-xl font-extrabold text-violet-800">{initials}</span>
+            <dl className="mt-5 grid gap-4">
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Display name</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{name}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Email address</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{user?.email || "Unavailable"}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Username</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{user?.username ? `@${user.username}` : "Unavailable"}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Birthday</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{formatBirthDate(user?.birthDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Age</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">
+                  {age == null ? "Unavailable" : `${age} years old`}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Gender</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{genderLabels[user?.gender] || "Unavailable"}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Phone number</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{user?.phoneNumber || "Unavailable"}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-slate-600">Phone country</dt>
+                <dd className="mt-1 wrap-anywhere font-bold">{user?.phoneCountry || "Unavailable"}</dd>
+              </div>
+              {user?.educationLevel && (
+                <div>
+                  <dt className="text-sm font-medium text-slate-600">Education level</dt>
+                  <dd className="mt-1 wrap-anywhere font-bold">{educationLevelLabels[user.educationLevel] || user.educationLevel}</dd>
+                </div>
+              )}
+              {user?.learningGoal && (
+                <div>
+                  <dt className="text-sm font-medium text-slate-600">Learning goal</dt>
+                  <dd className="mt-1 wrap-anywhere font-bold">{learningGoalLabels[user.learningGoal] || user.learningGoal}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="mt-6 border-t border-slate-200 pt-5">
+              <h2 className="text-lg font-extrabold">Appearance</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Choose how BrainBoost looks on this device.
+              </p>
+              <label htmlFor="theme-preference" className="mt-5 block text-sm font-medium text-slate-600">
+                Website theme
+              </label>
+              <select
+                id="theme-preference"
+                value={theme}
+                onChange={(event) => setTheme(event.target.value)}
+                className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              >
+                <option value="default">Default (recommended)</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Default follows your device’s appearance setting.
+              </p>
             </div>
-          )}
-          {user?.learningGoal && (
-            <div>
-              <dt className="text-sm font-medium text-slate-600">Learning goal</dt>
-              <dd className="mt-1 wrap-anywhere font-bold">{learningGoalLabels[user.learningGoal] || user.learningGoal}</dd>
-            </div>
-          )}
-        </dl>
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <h2 className="text-lg font-extrabold">Appearance</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            Choose how BrainBoost looks on this device.
-          </p>
-          <label htmlFor="theme-preference" className="mt-5 block text-sm font-medium text-slate-600">
-            Website theme
-          </label>
-          <select
-            id="theme-preference"
-            value={theme}
-            onChange={(event) => setTheme(event.target.value)}
-            className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
-          >
-            <option value="default">Default (recommended)</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Default follows your device’s appearance setting.
-          </p>
-        </div>
-      </section>
-      <ActivityStreak summary={summary} />
+          </div>
+        </section>
+        <ActivityStreak summary={summary} />
       </div>
       <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
         © 2026 BrainBoost. All rights reserved.

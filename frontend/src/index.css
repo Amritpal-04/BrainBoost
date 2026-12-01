@@ -7,6 +7,12 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  --app-page-background: #f5f3fc;
+  --app-page-glow: radial-gradient(ellipse at 12% 0%, rgb(196 181 253 / 32%), transparent 42%),
+    radial-gradient(ellipse at 92% 18%, rgb(165 243 252 / 24%), transparent 38%);
+  --app-glass-background: rgb(255 255 255 / 68%);
+  --app-glass-border: rgb(255 255 255 / 78%);
+  --app-glass-shadow: 0 18px 48px rgb(51 26 110 / 8%);
 }
 
 html {
@@ -19,6 +25,10 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  color: #1e293b;
+  background-color: var(--app-page-background);
+  background-image: var(--app-page-glow);
+  background-attachment: fixed;
 }
 
 .auth-bubble {
@@ -69,6 +79,56 @@ body {
   transform-origin: center;
 }
 
+.streak-fire-art {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.streak-fire-outer {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: streak-fire-flicker 1.15s ease-in-out infinite alternate;
+}
+
+.streak-fire-middle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: streak-fire-inner 0.95s ease-in-out infinite alternate-reverse;
+}
+
+.streak-fire-core {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: streak-fire-core 0.72s ease-in-out infinite alternate;
+}
+
+.streak-fire-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.24;
+  animation: streak-fire-shadow 1.15s ease-in-out infinite alternate;
+}
+
+.streak-fire-art--intense .streak-fire-outer,
+.streak-fire-art--intense .streak-fire-shadow {
+  animation-duration: 0.72s;
+}
+
+.streak-fire-art--intense .streak-fire-middle {
+  animation-duration: 0.62s;
+}
+
+.streak-fire-art--intense .streak-fire-core {
+  animation-duration: 0.48s;
+}
+
+.streak-freeze-animation {
+  transform-origin: center;
+  animation: streak-freeze-drift 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgb(103 232 249 / 35%));
+}
+
 .abacus-course-layout {
   display: grid;
   gap: 1.25rem;
@@ -114,12 +174,40 @@ body {
   50% { opacity: 1; transform: scale(1.1) rotate(12deg); }
 }
 
+@keyframes streak-fire-flicker {
+  from { transform: translateY(2px) scale(0.97, 0.97) rotate(-2deg); }
+  to { transform: translateY(-2px) scale(1.03, 1.04) rotate(2deg); }
+}
+
+@keyframes streak-fire-inner {
+  from { transform: translateX(-1px) scale(0.97, 0.98); }
+  to { transform: translateX(1px) scale(1.04, 1.02); }
+}
+
+@keyframes streak-fire-core {
+  from { transform: translateY(1px) scale(0.95, 0.96); }
+  to { transform: translateY(-1px) scale(1.05, 1.04); }
+}
+
+@keyframes streak-fire-shadow {
+  from { transform: scaleX(0.9); opacity: 0.16; }
+  to { transform: scaleX(1.06); opacity: 0.28; }
+}
+
+@keyframes streak-freeze-drift {
+  0%, 100% { transform: rotate(-12deg) scale(0.94); }
+  50% { transform: rotate(12deg) scale(1.06); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-bubble,
   .dashboard-hero-ring,
   .dashboard-hero-card,
   .dashboard-hero-brain,
-  .dashboard-hero-sparkle {
+  .dashboard-hero-sparkle,
+  .streak-fire-art *,
+  .streak-fire-shadow,
+  .streak-freeze-animation {
     animation: none;
     will-change: auto;
   }
@@ -127,10 +215,17 @@ body {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --app-page-background: #0b1120;
+  --app-page-glow: radial-gradient(ellipse at 12% 0%, rgb(91 33 182 / 24%), transparent 42%),
+    radial-gradient(ellipse at 92% 18%, rgb(8 145 178 / 16%), transparent 38%);
+  --app-glass-background: rgb(30 41 59 / 66%);
+  --app-glass-border: rgb(148 163 184 / 22%);
+  --app-glass-shadow: 0 18px 48px rgb(2 6 23 / 28%);
 }
 
 :root[data-theme="dark"] body {
-  background-color: #0f172a;
+  background-color: var(--app-page-background);
+  background-image: var(--app-page-glow);
   color: #e2e8f0;
 }
 
@@ -234,4 +329,34 @@ body {
 
 :root[data-theme="dark"] [class~="focus:bg-white"]:focus {
   background-color: #0f172a;
+}
+
+.glass-surface,
+.rounded-2xl.border-violet-100.bg-white,
+.rounded-xl.border-violet-100.bg-white {
+  background-color: var(--app-glass-background);
+  border-color: var(--app-glass-border);
+  box-shadow: var(--app-glass-shadow);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+:root[data-theme="dark"] .glass-surface,
+:root[data-theme="dark"] .rounded-2xl.border-violet-100.bg-white,
+:root[data-theme="dark"] .rounded-xl.border-violet-100.bg-white {
+  background-color: var(--app-glass-background);
+  border-color: var(--app-glass-border);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-surface,
+  .rounded-2xl.border-violet-100.bg-white,
+  .rounded-xl.border-violet-100.bg-white {
+    background-color: #fff;
+  }
+
+  :root[data-theme="dark"] .glass-surface,
+  :root[data-theme="dark"] .rounded-2xl.border-violet-100.bg-white,
+  :root[data-theme="dark"] .rounded-xl.border-violet-100.bg-white {
+    background-color: #1e293b;
+  }
 }
