@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   Clock3,
+  Flame,
   Lightbulb,
   Sparkles,
   Zap,
@@ -216,6 +217,105 @@ function ActivityPanel({ showViewAll = false, summary }) {
   );
 }
 
+function ActivityStreak({ summary }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - 364);
+  const counts = new Map();
+  (summary?.activityDates ?? []).forEach((value) => {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      date.setHours(0, 0, 0, 0);
+      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  });
+  const keyFor = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  const activeDates = [...counts.keys()].map((key) => new Date(key));
+  const hasActivity = (date) => (counts.get(keyFor(date)) ?? 0) > 0;
+  let currentStreak = 0;
+  const streakCursor = new Date(today);
+  if (!hasActivity(streakCursor)) streakCursor.setDate(streakCursor.getDate() - 1);
+  while (hasActivity(streakCursor)) {
+    currentStreak += 1;
+    streakCursor.setDate(streakCursor.getDate() - 1);
+  }
+  let maxStreak = 0;
+  let run = 0;
+  const sortedDates = [...activeDates].sort((a, b) => a - b);
+  sortedDates.forEach((date, index) => {
+    run = index > 0 && (date - sortedDates[index - 1]) / 86400000 === 1 ? run + 1 : 1;
+    maxStreak = Math.max(maxStreak, run);
+  });
+  const days = Array.from({ length: 365 }, (_, index) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + index);
+    return date;
+  });
+  const firstWeekday = start.getDay();
+  const weekCount = Math.ceil((firstWeekday + days.length) / 7);
+  const monthStarts = [];
+  const months = days.reduce((labels, date, index) => {
+    if (date.getDate() === 1) {
+      const week = Math.floor((firstWeekday + index) / 7);
+      monthStarts.push(week);
+      labels.push({ label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(date), week });
+    }
+    return labels;
+  }, []);
+  const separatorWeeks = [...new Set(monthStarts.slice(1))];
+  const displayWeek = (week) => week + separatorWeeks.filter((separator) => separator <= week).length;
+  const displayWeekCount = weekCount + separatorWeeks.length;
+  const activeDays = [...new Set(activeDates.filter((date) => date >= start && date <= today).map(keyFor))].length;
+
+  return (
+    <section aria-labelledby="streak-heading" className={`${panelClass} p-5 sm:p-6`}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
+          <Flame size={20} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id="streak-heading" className="text-lg font-extrabold">Practice streak</h2>
+          <p className="text-sm text-slate-600">Your activity over the past year</p>
+        </div>
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3">
+        <p className="flex items-baseline gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
+          <strong className="text-xl leading-none text-slate-900">{activeDays}</strong><span>active days</span>
+        </p>
+        <p className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
+          <span>Current streak</span><strong className="whitespace-nowrap text-slate-900">{currentStreak} {currentStreak === 1 ? "day" : "days"}</strong>
+        </p>
+        <p className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">
+          <span>Longest streak</span><strong className="whitespace-nowrap text-slate-900">{maxStreak} {maxStreak === 1 ? "day" : "days"}</strong>
+        </p>
+      </div>
+      <div className="mt-4 overflow-x-auto pb-2" role="img" aria-label={`Practice activity calendar for the past year. ${activeDays} active days, current streak ${currentStreak} days, longest streak ${maxStreak} days.`}>
+        <div className="min-w-[640px]">
+          <div className="mb-2 grid h-5 items-end text-xs font-medium text-slate-600" style={{ gridTemplateColumns: `repeat(${displayWeekCount}, minmax(0, 1fr))` }}>
+            {months.map(({ week, label }) => (
+              <span key={`${week}-${label}`} className="whitespace-nowrap" style={{ gridColumn: `${displayWeek(week) + 1} / span 2` }}>{label}</span>
+            ))}
+          </div>
+          <div className="grid grid-flow-col grid-rows-7 gap-x-1 gap-y-1" style={{ gridTemplateColumns: `repeat(${displayWeekCount}, minmax(0, 1fr))` }}>
+            {days.map((date, index) => {
+              const count = counts.get(keyFor(date)) ?? 0;
+              const intensity = count === 0 ? "bg-slate-100" : count === 1 ? "bg-violet-200" : count < 4 ? "bg-violet-400" : "bg-violet-700";
+              const week = Math.floor((firstWeekday + index) / 7);
+              const weekday = ((firstWeekday + index) % 7) + 1;
+              return <span key={keyFor(date)} title={`${date.toLocaleDateString()}: ${count} ${count === 1 ? "test" : "tests"}`} className={`size-[9px] justify-self-center rounded-[2px] ${intensity}`} style={{ gridColumn: displayWeek(week) + 1, gridRow: weekday }} />;
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="mt-1 flex items-center justify-end gap-2 text-xs font-medium text-slate-600" aria-hidden="true">
+        <span>Less</span><span className="size-3 rounded-[2px] bg-slate-100" /><span className="size-3 rounded-[2px] bg-violet-200" /><span className="size-3 rounded-[2px] bg-violet-400" /><span className="size-3 rounded-[2px] bg-violet-700" /><span>More</span>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const { name } = useOutletContext();
   const { hash } = useLocation();
@@ -300,11 +400,13 @@ export function StudentProfile() {
   const { user, name, initials } = useOutletContext();
   const { theme, setTheme } = useTheme();
   const age = getAge(user?.birthDate);
+  const summary = useQuizSummary();
 
   return (
     <>
       <h1 className="text-3xl font-black tracking-tight">Profile</h1>
-      <section aria-label="Account details" className={`mt-5 max-w-lg p-6 ${panelClass}`}>
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.6fr)]">
+      <section aria-label="Account details" className={`p-6 ${panelClass}`}>
         <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-violet-100 text-xl font-extrabold text-violet-800">{initials}</span>
         <dl className="mt-5 grid gap-4">
           <div>
@@ -377,6 +479,8 @@ export function StudentProfile() {
           </p>
         </div>
       </section>
+      <ActivityStreak summary={summary} />
+      </div>
     </>
   );
 }
