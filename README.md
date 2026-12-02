@@ -38,6 +38,7 @@ features.
 -   Student dashboard
 -   Mathematics, logical-thinking and fast-calculation modes
 -   Easy, medium and hard difficulty
+-   Timed (30 seconds per question) and untimed quiz options; timed quizzes auto-advance and submit after the final question
 -   Quiz question delivery and answer submission
 -   Server-side score calculation
 -   Results and saved attempt history

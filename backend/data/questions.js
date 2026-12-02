@@ -1,8 +1,10 @@
+const { generateAllQuestions } = require("./generatedQuestions");
+
 function question(key, modeId, topic, difficulty, prompt, choices, correctIndex, explanation) {
   return { key, modeId, topic, difficulty, prompt, choices, correctIndex, explanation };
 }
 
-const questions = [
+const curatedQuestions = [
   question("mathematics-mixed-easy-1", "mathematics", "Mixed maths", "Easy", "What is 6 + 3 × 2?", ["12", "18", "9", "11"], 0, "Multiply first: 3 × 2 = 6. Then add: 6 + 6 = 12."),
   question("mathematics-mixed-easy-2", "mathematics", "Mixed maths", "Easy", "Which amount is larger?", ["3/4", "2/3", "They are equal", "1/2"], 0, "3/4 is 0.75 and 2/3 is about 0.67, so 3/4 is larger."),
   question("mathematics-mixed-easy-3", "mathematics", "Mixed maths", "Easy", "What is 15 − 6 + 2?", ["7", "11", "9", "13"], 1, "Work from left to right: 15 − 6 = 9, then 9 + 2 = 11."),
@@ -120,6 +122,8 @@ const questions = [
   question("fast-calculation-hard-3", "fast-calculation", "", "Hard", "What is 15 × 6?", ["80", "90", "96", "75"], 1, "15 × 6 = 90."),
   question("fast-calculation-hard-4", "fast-calculation", "", "Hard", "What is 96 ÷ 8?", ["11", "12", "13", "14"], 1, "8 × 12 = 96, so 96 ÷ 8 = 12."),
 ];
+
+const questions = [...curatedQuestions, ...generateAllQuestions()];
 
 const modes = {
   mathematics: ["Mixed maths", "Addition", "Subtraction", "Multiplication", "Division"],

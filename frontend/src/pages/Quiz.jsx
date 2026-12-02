@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { practiceModes } from "./Home";
 import { fetchQuestions, submitQuiz } from "../services/quizApi";
 
 const difficulties = ["Easy", "Medium", "Hard"];
+const allowedCounts = ["10", "20", "30"];
+const QUESTION_TIME_LIMIT_SECONDS = 30;
 
 export default function Quiz() {
   const { modeId } = useParams();
@@ -16,6 +18,10 @@ export default function Quiz() {
   const difficulty = difficulties.includes(searchParams.get("difficulty"))
     ? searchParams.get("difficulty")
     : difficulties[0];
+  const count = allowedCounts.includes(searchParams.get("count"))
+    ? searchParams.get("count")
+    : allowedCounts[0];
+  const isTimed = searchParams.get("timeMode") === "Timed (30 sec/question)";
 
   const [questions, setQuestions] = useState([]);
   const [step, setStep] = useState(0);
@@ -24,6 +30,31 @@ export default function Quiz() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(QUESTION_TIME_LIMIT_SECONDS);
+  const expiredStep = useRef(-1);
+
+  const finishQuiz = useCallback(async () => {
+    if (submitting || result) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const data = await submitQuiz({
+        modeId,
+        topic: topic || "",
+        difficulty,
+        timed: isTimed,
+        answers: questions.map((question) => ({
+          questionId: question.id,
+          choiceIndex: selected[question.id],
+        })),
+      });
+      setResult(data);
+    } catch (submitError) {
+      setError(submitError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }, [modeId, topic, difficulty, isTimed, questions, selected, submitting, result]);
 
   useEffect(() => {
     if (!mode) return undefined;
@@ -33,7 +64,11 @@ export default function Quiz() {
     setResult(null);
     setStep(0);
     setSelected({});
-    fetchQuestions({ modeId, topic, difficulty })
+    setQuestions([]);
+    setSubmitting(false);
+    setRemainingSeconds(QUESTION_TIME_LIMIT_SECONDS);
+    expiredStep.current = -1;
+    fetchQuestions({ modeId, topic, difficulty, count })
       .then((data) => {
         if (active) setQuestions(data);
       })
@@ -46,7 +81,37 @@ export default function Quiz() {
     return () => {
       active = false;
     };
-  }, [mode, modeId, topic, difficulty]);
+  }, [mode, modeId, topic, difficulty, count, isTimed]);
+
+  useEffect(() => {
+    if (!isTimed || loading || questions.length === 0 || result || submitting) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      setRemainingSeconds((seconds) => Math.max(seconds - 1, 0));
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isTimed, loading, questions.length, result, submitting, step]);
+
+  useEffect(() => {
+    if (
+      isTimed &&
+      remainingSeconds === 0 &&
+      !loading &&
+      questions.length > 0 &&
+      !result &&
+      !submitting &&
+      expiredStep.current !== step
+    ) {
+      expiredStep.current = step;
+      if (step === questions.length - 1) {
+        void finishQuiz();
+      } else {
+        setStep((currentStep) => currentStep + 1);
+        setRemainingSeconds(QUESTION_TIME_LIMIT_SECONDS);
+      }
+    }
+  }, [isTimed, remainingSeconds, loading, questions.length, result, submitting, step, finishQuiz]);
 
   if (!mode) {
     return <Navigate to="/home#practice" replace />;
@@ -57,28 +122,9 @@ export default function Quiz() {
   const setupQuery = new URLSearchParams({
     ...(topic ? { topic } : {}),
     difficulty,
+    count,
+    timeMode: isTimed ? "Timed (30 sec/question)" : "Untimed",
   });
-
-  async function finishQuiz() {
-    setSubmitting(true);
-    setError("");
-    try {
-      const data = await submitQuiz({
-        modeId,
-        topic: topic || "",
-        difficulty,
-        answers: questions.map((question) => ({
-          questionId: question.id,
-          choiceIndex: selected[question.id],
-        })),
-      });
-      setResult(data);
-    } catch (submitError) {
-      setError(submitError.message);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <>
@@ -88,13 +134,18 @@ export default function Quiz() {
 
       <section className="mt-3 max-w-2xl rounded-2xl border border-violet-100 bg-white p-6 sm:p-8">
         <p className="text-sm font-bold uppercase tracking-[0.14em] text-violet-600">
-          {mode.name}{topic ? ` · ${topic}` : ""} · {difficulty}
+          {mode.name}{topic ? ` · ${topic}` : ""} · {difficulty} · {isTimed ? "Timed" : "Untimed"}
         </p>
 
         {loading && <p className="mt-6 text-slate-600">Loading questions…</p>}
         {!loading && error && !result && <p className="mt-6 text-sm font-semibold text-rose-700">{error}</p>}
         {!loading && !error && questions.length === 0 && (
           <p className="mt-6 text-slate-600">No questions are available for this topic yet.</p>
+        )}
+        {isTimed && !loading && questions.length > 0 && !result && (
+          <p className="mt-4 text-sm font-extrabold text-violet-700" aria-label="Time remaining">
+            Time left for this question: 0:{String(remainingSeconds).padStart(2, "0")}
+          </p>
         )}
 
         {current && !result && (
@@ -110,6 +161,7 @@ export default function Quiz() {
                   <button
                     key={choice}
                     type="button"
+                    disabled={submitting}
                     onClick={() => setSelected((currentAnswers) => ({ ...currentAnswers, [current.id]: index }))}
                     className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                       isSelected
@@ -123,10 +175,14 @@ export default function Quiz() {
               })}
             </div>
             <div className="mt-6 flex gap-3">
-              {step > 0 && (
+              {step > 0 && !isTimed && (
                 <button
                   type="button"
-                  onClick={() => setStep((value) => value - 1)}
+                  disabled={submitting}
+                  onClick={() => {
+                    setStep((value) => value - 1);
+                    setRemainingSeconds(QUESTION_TIME_LIMIT_SECONDS);
+                  }}
                   className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
                 >
                   Previous
@@ -144,8 +200,11 @@ export default function Quiz() {
               ) : (
                 <button
                   type="button"
-                  disabled={selected[current.id] == null}
-                  onClick={() => setStep((value) => value + 1)}
+                  disabled={selected[current.id] == null || submitting}
+                  onClick={() => {
+                    setStep((value) => value + 1);
+                    setRemainingSeconds(QUESTION_TIME_LIMIT_SECONDS);
+                  }}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:bg-violet-300"
                 >
                   Next <ArrowRight size={16} aria-hidden="true" />
