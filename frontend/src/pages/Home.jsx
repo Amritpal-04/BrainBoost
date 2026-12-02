@@ -374,7 +374,7 @@ function ActivityStreak({ summary }) {
   };
 
   return (
-    <section aria-labelledby="streak-heading" className="relative isolate overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#101827] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-7">
+    <section aria-labelledby="streak-heading" className="learning-rhythm relative isolate overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#101827] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-7">
       <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-violet-500/15 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/4 size-64 rounded-full bg-orange-400/10 blur-3xl" />
       <div className="relative">
