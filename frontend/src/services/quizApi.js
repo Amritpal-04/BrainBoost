@@ -20,9 +20,10 @@ async function request(path, options = {}) {
   return result.data;
 }
 
-export function fetchQuestions({ modeId, topic, difficulty }) {
+export function fetchQuestions({ modeId, topic, difficulty, count }) {
   const params = new URLSearchParams({ mode: modeId, difficulty });
   if (topic) params.set("topic", topic);
+  if (count) params.set("count", String(count));
   return request(`/quiz/questions?${params}`);
 }
 

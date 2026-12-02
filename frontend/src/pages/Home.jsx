@@ -49,6 +49,8 @@ export const practiceModes = [
 ];
 
 const difficulties = ["Easy", "Medium", "Hard"];
+const questionCounts = ["10", "20", "30"];
+const quizTimeModes = ["Untimed", "Timed (30 sec/question)"];
 const panelClass = "rounded-2xl border border-violet-100 bg-white";
 const practiceLinkClass = "inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-sm font-bold text-violet-700 hover:text-violet-900 hover:underline";
 const genderLabels = {
@@ -204,7 +206,7 @@ function ActivityPanel({ showViewAll = false, summary }) {
                 {attempt.topic ? ` · ${attempt.topic}` : ""}
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                {attempt.score}/{attempt.total} · {attempt.difficulty}
+                {attempt.score}/{attempt.total} · {attempt.difficulty} · {attempt.timed ? "Timed" : "Untimed"}
               </p>
             </li>
           ))}
@@ -414,6 +416,8 @@ export function PracticeSetup() {
   const { icon: Icon, tint, topics } = mode;
   const topic = topics?.find((option) => option === searchParams.get("topic")) ?? topics?.[0];
   const difficulty = difficulties.find((option) => option === searchParams.get("difficulty")) ?? difficulties[0];
+  const count = questionCounts.find((option) => option === searchParams.get("count")) ?? questionCounts[0];
+  const timeMode = quizTimeModes.find((option) => option === searchParams.get("timeMode")) ?? quizTimeModes[0];
 
   function updateOption(name, option) {
     const nextParams = new URLSearchParams(searchParams);
@@ -435,12 +439,16 @@ export function PracticeSetup() {
         <div className="mt-6 space-y-5">
           {topics && <PracticeOptions label="Topic" name="topic" options={topics} value={topic} onChange={updateOption} />}
           <PracticeOptions label="Difficulty" name="difficulty" options={difficulties} value={difficulty} onChange={updateOption} />
+          <PracticeOptions label="Number of questions" name="count" options={questionCounts} value={count} onChange={updateOption} />
+          <PracticeOptions label="Time limit" name="timeMode" options={quizTimeModes} value={timeMode} onChange={updateOption} />
         </div>
         <Link
           className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-bold text-white hover:bg-violet-800"
           to={`/home/practice/${mode.id}/quiz?${new URLSearchParams({
             ...(topic ? { topic } : {}),
             difficulty,
+            count,
+            timeMode,
           })}`}
         >
           Start quiz <ArrowRight size={16} aria-hidden="true" />

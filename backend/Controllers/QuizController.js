@@ -3,6 +3,7 @@ const QuizAttempt = require("../Models/QuizAttempt");
 const { modes } = require("../data/questions");
 
 const difficulties = ["Easy", "Medium", "Hard"];
+const allowedCounts = [10, 20, 30];
 
 function publicQuestion(question) {
   return {
@@ -29,14 +30,31 @@ const listQuestions = async (req, res) => {
       return res.status(400).json({ success: false, message: "Choose a difficulty before starting." });
     }
 
-    const questions = await Question.find({
+    let count = null;
+    if (req.query.count !== undefined && req.query.count !== "") {
+      const parsed = Number(req.query.count);
+      if (!allowedCounts.includes(parsed)) {
+        return res.status(400).json({ success: false, message: "Choose 10, 20, or 30 questions." });
+      }
+      count = parsed;
+    }
+
+    const filter = {
       modeId,
       topic: topics.length ? topic : "",
       difficulty,
-    })
-      .sort({ key: 1 })
-      .select("key prompt choices")
-      .lean();
+    };
+
+    const questions = count
+      ? await Question.aggregate([
+          { $match: filter },
+          { $sample: { size: count } },
+          { $project: { _id: 0, key: 1, prompt: 1, choices: 1 } },
+        ])
+      : await Question.find(filter)
+          .sort({ key: 1 })
+          .select("key prompt choices")
+          .lean();
 
     return res.json({
       success: true,
@@ -49,7 +67,10 @@ const listQuestions = async (req, res) => {
 
 const submitQuiz = async (req, res) => {
   try {
-    const { modeId, topic = "", difficulty, answers } = req.body || {};
+    const { modeId, topic = "", difficulty, answers, timed = false } = req.body || {};
+    if (typeof timed !== "boolean") {
+      return res.status(400).json({ success: false, message: "Timed mode must be a boolean." });
+    }
     const topics = modes[modeId];
     if (!topics) {
       return res.status(404).json({ success: false, message: "That practice mode was not found." });
@@ -65,27 +86,42 @@ const submitQuiz = async (req, res) => {
     }
 
     const storedTopic = topics.length ? topic : "";
-    const questions = await Question.find({ modeId, topic: storedTopic, difficulty }).sort({ key: 1 }).lean();
+    const questionIds = answers.map((answer) => String(answer.questionId || "")).filter(Boolean);
+    if (questionIds.length === 0) {
+      return res.status(400).json({ success: false, message: "Answer the questions before submitting." });
+    }
+
+    const questions = await Question.find({
+      modeId,
+      topic: storedTopic,
+      difficulty,
+      key: { $in: questionIds },
+    }).lean();
     if (questions.length === 0) {
       return res.status(404).json({ success: false, message: "No questions are available for that topic." });
     }
 
-    const selectedById = new Map(
-      answers.map((answer) => [answer.questionId, Number(answer.choiceIndex)]),
-    );
+    const questionById = new Map(questions.map((question) => [question.key, question]));
+    const results = answers
+      .map((answer) => {
+        const question = questionById.get(answer.questionId);
+        if (!question) return null;
+        const choiceIndex = Number(answer.choiceIndex);
+        const correct = choiceIndex === question.correctIndex;
+        return {
+          questionId: question.key,
+          prompt: question.prompt,
+          selected: question.choices[choiceIndex] ?? "No answer",
+          correctChoice: question.choices[question.correctIndex],
+          correct,
+          explanation: question.explanation,
+        };
+      })
+      .filter(Boolean);
 
-    const results = questions.map((question) => {
-      const choiceIndex = selectedById.get(question.key);
-      const correct = choiceIndex === question.correctIndex;
-      return {
-        questionId: question.key,
-        prompt: question.prompt,
-        selected: question.choices[choiceIndex] ?? "No answer",
-        correctChoice: question.choices[question.correctIndex],
-        correct,
-        explanation: question.explanation,
-      };
-    });
+    if (results.length === 0) {
+      return res.status(404).json({ success: false, message: "No matching questions were found for this submission." });
+    }
 
     const score = results.filter((result) => result.correct).length;
     const attempt = await QuizAttempt.create({
@@ -93,6 +129,7 @@ const submitQuiz = async (req, res) => {
       modeId,
       topic: storedTopic,
       difficulty,
+      timed,
       score,
       total: results.length,
     });
@@ -104,6 +141,7 @@ const submitQuiz = async (req, res) => {
         score,
         total: results.length,
         difficulty,
+        timed,
         results,
       },
     });
@@ -134,6 +172,7 @@ const summary = async (req, res) => {
           modeId: attempt.modeId,
           topic: attempt.topic,
           difficulty: attempt.difficulty,
+          timed: Boolean(attempt.timed),
           score: attempt.score,
           total: attempt.total,
           createdAt: attempt.createdAt,

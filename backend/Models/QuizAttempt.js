@@ -5,6 +5,7 @@ const QuizAttemptSchema = new mongoose.Schema({
   modeId: { type: String, required: true },
   topic: { type: String, default: "" },
   difficulty: { type: String, required: true },
+  timed: { type: Boolean, default: false },
   score: { type: Number, required: true },
   total: { type: Number, required: true },
   createdAt: { type: Date, default: Date.now },
