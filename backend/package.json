@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "seed": "node scripts/seed.js",
+    "import:api": "node scripts/importOpenTrivia.js"
   },
   "keywords": [],
   "author": "",
