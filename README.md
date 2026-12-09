@@ -144,6 +144,19 @@ Every developer's backend and Compass must point to the same cluster and
 database. Records previously created in a local MongoDB instance are not
 copied to Atlas automatically.
 
+### Refreshing the practice question bank
+
+The aptitude practice bank includes 30 questions per topic and difficulty.
+After adding or changing question data, seed the MongoDB database configured
+in `backend/.env`:
+
+```bash
+npm --prefix backend run seed
+```
+
+The seed command upserts questions by key; it does not delete users or quiz
+attempts. Restart the backend after the seed completes.
+
 ## 4. Roles and permissions
 
 ### Student

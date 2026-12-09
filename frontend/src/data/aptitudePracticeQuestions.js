@@ -1,0 +1,258 @@
+export const aptitudePracticeQuestions = {
+  "coded-relations": [
+    {
+      question: "If A @ B means “A is the mother of B,” what does P @ Q tell us?",
+      options: ["P is Q's mother", "Q is P's mother", "P is Q's sister", "Q is P's daughter"],
+      answerIndex: 0,
+      explanation: "The coded statement keeps the order: the first person, P, is the mother of the second, Q.",
+    },
+    {
+      question: "If A % B means “A is the sister of B” and B $ C means “B is the father of C,” how is A related to C?",
+      options: ["Maternal aunt", "Paternal aunt", "Sister", "Grandmother"],
+      answerIndex: 1,
+      explanation: "B is C's father, and A is B's sister. A is therefore C's paternal aunt.",
+    },
+    {
+      question: "If X + Y means “Y is the father of X,” how is Y related to X?",
+      options: ["Son", "Brother", "Father", "Uncle"],
+      answerIndex: 2,
+      explanation: "The rule explicitly says Y is the father of X; this code reverses the usual subject order.",
+    },
+    {
+      question: "If M * N means “M is the son of N” and N @ P means “N is the mother of P,” how is M related to P?",
+      options: ["Brother", "Uncle", "Father", "Cannot be determined"],
+      answerIndex: 0,
+      explanation: "M is N's son and P is N's child; under the usual family-question convention, M is P's brother.",
+    },
+    {
+      question: "If R # S means “R is the daughter of S” and S $ T means “S is the father of T,” how is R related to T?",
+      options: ["Sister", "Mother", "Aunt", "Daughter"],
+      answerIndex: 0,
+      explanation: "R and T are both children of S, and R is explicitly female, so R is T's sister.",
+    },
+  ],
+  "direction-sense": [
+    {
+      question: "A person walks 8 km south, 3 km west, 5 km north, then 3 km east. Where are they from the start?",
+      options: ["3 km north", "3 km south", "8 km west", "At the starting point"],
+      answerIndex: 1,
+      explanation: "The west and east movements cancel. The net vertical movement is 8 south − 5 north = 3 km south.",
+    },
+    {
+      question: "A person walks 4 m east and then 3 m north. What is the shortest distance from the start?",
+      options: ["5 m", "7 m", "1 m", "12 m"],
+      answerIndex: 0,
+      explanation: "The movements form a right triangle: √(4² + 3²) = √25 = 5 m.",
+    },
+    {
+      question: "A person faces west and turns right. Which direction are they facing?",
+      options: ["South", "North", "East", "West"],
+      answerIndex: 1,
+      explanation: "A right turn from west points north. Turns are relative to the direction the person faces.",
+    },
+    {
+      question: "A point is 5 km east and 2 km north of camp. In which direction is the point from camp?",
+      options: ["North-west", "South-east", "North-east", "South-west"],
+      answerIndex: 2,
+      explanation: "Both net components are positive: east and north, so the point is north-east of camp.",
+    },
+    {
+      question: "At sunrise, a person faces the Sun. In which direction does their shadow fall?",
+      options: ["East", "North", "West", "South"],
+      answerIndex: 2,
+      explanation: "At sunrise the Sun is in the east, so the shadow falls in the opposite direction: west.",
+    },
+  ],
+  analogy: [
+    {
+      question: "Bird : Nest :: Bee : ?",
+      options: ["Hive", "Water", "Feather", "Flower"],
+      answerIndex: 0,
+      explanation: "A nest is a bird's home; a hive is a bee colony's home.",
+    },
+    {
+      question: "Author : Book :: Painter : ?",
+      options: ["Gallery", "Painting", "Brush", "Colour"],
+      answerIndex: 1,
+      explanation: "An author creates a book; a painter creates a painting.",
+    },
+    {
+      question: "Hot : Cold :: Light : ?",
+      options: ["Bright", "Dark", "Lamp", "Warm"],
+      answerIndex: 1,
+      explanation: "Hot and cold are opposites. The matching opposite of light is dark.",
+    },
+    {
+      question: "4 : 16 :: 7 : ?",
+      options: ["14", "28", "49", "56"],
+      answerIndex: 2,
+      explanation: "The first number is squared: 4² = 16, so 7² = 49.",
+    },
+    {
+      question: "ABC : BCD :: DOG : ?",
+      options: ["EPH", "CNG", "EOG", "FPH"],
+      answerIndex: 0,
+      explanation: "Each letter moves forward by one: D→E, O→P, G→H.",
+    },
+  ],
+  "hcf-lcm": [
+    {
+      question: "What is the HCF of 24 and 36?",
+      options: ["6", "12", "18", "72"],
+      answerIndex: 1,
+      explanation: "24 = 2³×3 and 36 = 2²×3²; take common prime factors at their smallest powers: 2²×3 = 12.",
+    },
+    {
+      question: "What is the LCM of 8 and 12?",
+      options: ["16", "20", "24", "48"],
+      answerIndex: 2,
+      explanation: "8 = 2³ and 12 = 2²×3; the largest powers give LCM = 2³×3 = 24.",
+    },
+    {
+      question: "What is the greatest number of equal groups that can be made from 84 apples and 126 oranges with none left over?",
+      options: ["14", "21", "42", "84"],
+      answerIndex: 2,
+      explanation: "The greatest equal group count is HCF(84, 126) = 42.",
+    },
+    {
+      question: "Two bells ring every 12 and 18 minutes. If they ring together now, after how many minutes will they next ring together?",
+      options: ["24", "30", "36", "72"],
+      answerIndex: 2,
+      explanation: "A repeating simultaneous event uses the LCM: LCM(12, 18) = 36 minutes.",
+    },
+    {
+      question: "Find the greatest length that measures both 48 cm and 72 cm exactly.",
+      options: ["12 cm", "18 cm", "24 cm", "36 cm"],
+      answerIndex: 2,
+      explanation: "The greatest exact measuring length is HCF(48, 72) = 24 cm.",
+    },
+  ],
+  "number-system": [
+    {
+      question: "How many trailing zeroes are in 50!?",
+      options: ["10", "11", "12", "15"],
+      answerIndex: 2,
+      explanation: "Count factors of 5: ⌊50/5⌋ + ⌊50/25⌋ = 10 + 2 = 12.",
+    },
+    {
+      question: "How many positive factors does 72 have?",
+      options: ["8", "10", "12", "18"],
+      answerIndex: 2,
+      explanation: "72 = 2³×3², so its factor count is (3+1)(2+1) = 12.",
+    },
+    {
+      question: "Which number is divisible by 9?",
+      options: ["4,571", "4,572", "4,573", "4,574"],
+      answerIndex: 1,
+      explanation: "The digit sum of 4,572 is 4+5+7+2 = 18, a multiple of 9.",
+    },
+    {
+      question: "What is the sum of the first 20 natural numbers?",
+      options: ["190", "200", "210", "220"],
+      answerIndex: 2,
+      explanation: "Use n(n+1)/2: 20×21÷2 = 210.",
+    },
+    {
+      question: "How many three-digit positive integers are divisible by 5?",
+      options: ["179", "180", "181", "200"],
+      answerIndex: 1,
+      explanation: "The first and last are 100 and 995. Count = (995−100)÷5 + 1 = 180.",
+    },
+  ],
+  remainders: [
+    {
+      question: "What is the remainder when 2¹⁰ is divided by 7?",
+      options: ["1", "2", "4", "6"],
+      answerIndex: 1,
+      explanation: "2³ ≡ 1 (mod 7), and 10 = 3×3 + 1, so 2¹⁰ has the same remainder as 2: remainder 2.",
+    },
+    {
+      question: "What is the remainder when 56 is divided by 9?",
+      options: ["2", "3", "5", "7"],
+      answerIndex: 0,
+      explanation: "56 = 9×6 + 2, so the remainder is 2.",
+    },
+    {
+      question: "What is the remainder when 4⁵ is divided by 5?",
+      options: ["0", "1", "3", "4"],
+      answerIndex: 3,
+      explanation: "Since 4² ≡ 1 (mod 5), 4⁵ = (4²)²×4 leaves the same remainder as 4: remainder 4.",
+    },
+    {
+      question: "What is the remainder when x² + 3x + 1 is divided by x − 2?",
+      options: ["7", "9", "11", "13"],
+      answerIndex: 2,
+      explanation: "By the remainder theorem, substitute x=2: 2² + 3(2) + 1 = 11.",
+    },
+    {
+      question: "What is the remainder when 99 is divided by 8?",
+      options: ["1", "2", "3", "7"],
+      answerIndex: 2,
+      explanation: "99 = 8×12 + 3, so the remainder is 3.",
+    },
+  ],
+  averages: [
+    {
+      question: "Find the average of 12, 16, and 20.",
+      options: ["14", "16", "18", "48"],
+      answerIndex: 1,
+      explanation: "(12+16+20)÷3 = 48÷3 = 16.",
+    },
+    {
+      question: "The average of four numbers is 10. Three are 4, 9, and 14. What is the fourth number?",
+      options: ["11", "12", "13", "14"],
+      answerIndex: 2,
+      explanation: "The total must be 4×10 = 40. The known numbers sum to 27, so the missing value is 40−27 = 13.",
+    },
+    {
+      question: "Ten students average 70 points; thirty students average 80 points. What is the combined average?",
+      options: ["75", "77.5", "78", "80"],
+      answerIndex: 1,
+      explanation: "Weighted average = (10×70 + 30×80)÷40 = 3100÷40 = 77.5.",
+    },
+    {
+      question: "A car travels equal distances at 30 km/h and 60 km/h. What is its average speed?",
+      options: ["40 km/h", "45 km/h", "48 km/h", "50 km/h"],
+      answerIndex: 0,
+      explanation: "For equal distances use 2uv/(u+v): (2×30×60)/(30+60) = 40 km/h.",
+    },
+    {
+      question: "What is the average of the first 10 positive odd numbers?",
+      options: ["9", "10", "11", "20"],
+      answerIndex: 1,
+      explanation: "The numbers are evenly spaced from 1 to 19, so their average is (1+19)÷2 = 10.",
+    },
+  ],
+  "blood-relations": [
+    {
+      question: "A is the father of both B and C. How is A related to C?",
+      options: ["Uncle", "Brother", "Father", "Grandfather"],
+      answerIndex: 2,
+      explanation: "The statement directly says A is C's father.",
+    },
+    {
+      question: "K is the sister of L, and L is the father of R. How is K related to R?",
+      options: ["Maternal aunt", "Paternal aunt", "Sister", "Grandmother"],
+      answerIndex: 1,
+      explanation: "L is R's father, and K is L's sister, so K is R's paternal aunt.",
+    },
+    {
+      question: "M is the mother of N. N is the father of P. How is M related to P?",
+      options: ["Maternal grandmother", "Paternal grandmother", "Aunt", "Mother"],
+      answerIndex: 1,
+      explanation: "N is P's father; N's mother M is P's paternal grandmother.",
+    },
+    {
+      question: "A and B are siblings. A is male, and B is the mother of C. How is A related to C?",
+      options: ["Paternal uncle", "Maternal uncle", "Brother", "Grandfather"],
+      answerIndex: 1,
+      explanation: "A is the brother of C's mother, so he is C's maternal uncle.",
+    },
+    {
+      question: "P is the daughter of Q. Q is the father of R. How is P related to R?",
+      options: ["Sister", "Mother", "Aunt", "Daughter"],
+      answerIndex: 0,
+      explanation: "P and R are both children of Q, and P is explicitly female, so P is R's sister.",
+    },
+  ],
+};

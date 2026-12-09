@@ -1,4 +1,5 @@
 const { generateAllQuestions } = require("./generatedQuestions");
+const { generateAptitudeQuestions } = require("./generatedAptitudeQuestions");
 
 function question(key, modeId, topic, difficulty, prompt, choices, correctIndex, explanation) {
   return { key, modeId, topic, difficulty, prompt, choices, correctIndex, explanation };
@@ -123,11 +124,11 @@ const curatedQuestions = [
   question("fast-calculation-hard-4", "fast-calculation", "", "Hard", "What is 96 ÷ 8?", ["11", "12", "13", "14"], 1, "8 × 12 = 96, so 96 ÷ 8 = 12."),
 ];
 
-const questions = [...curatedQuestions, ...generateAllQuestions()];
+const questions = [...curatedQuestions, ...generateAllQuestions(), ...generateAptitudeQuestions()];
 
 const modes = {
-  mathematics: ["Mixed maths", "Addition", "Subtraction", "Multiplication", "Division"],
-  "logical-thinking": ["Mixed puzzles", "Patterns", "Number sequences"],
+  mathematics: ["Mixed maths", "Addition", "Subtraction", "Multiplication", "Division", "HCF & LCM", "Number System", "Remainder Theorem", "Average"],
+  "logical-thinking": ["Mixed puzzles", "Patterns", "Number sequences", "Blood Relations", "Coded Relations", "Direction Sense", "Analogy"],
   "fast-calculation": [],
 };
 

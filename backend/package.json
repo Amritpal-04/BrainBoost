@@ -6,6 +6,7 @@
   "scripts": {
     "start": "nodemon index.js",
     "seed": "node scripts/seed.js",
+    "test": "node --test",
     "import:api": "node scripts/importOpenTrivia.js"
   },
   "keywords": [],

@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   Clock3,
+  BookOpen,
   Lightbulb,
   Snowflake,
   Sparkles,
@@ -16,6 +17,7 @@ import {
   Link,
   Navigate,
   useLocation,
+  useNavigate,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -27,18 +29,18 @@ export const practiceModes = [
   {
     id: "mathematics",
     name: "Mathematics",
-    description: "Practise addition, subtraction, multiplication, and division.",
+    description: "Practise arithmetic, averages, number systems, HCF and LCM, and remainders.",
     icon: Calculator,
     tint: "bg-violet-100 text-violet-700",
-    topics: ["Mixed maths", "Addition", "Subtraction", "Multiplication", "Division"],
+    topics: ["Mixed maths", "Addition", "Subtraction", "Multiplication", "Division", "HCF & LCM", "Number System", "Remainder Theorem", "Average"],
   },
   {
     id: "logical-thinking",
     name: "Logical Thinking",
-    description: "Spot patterns, follow clues, and work out what comes next.",
+    description: "Practise patterns, blood and coded relations, directions, analogies, and logic.",
     icon: Lightbulb,
     tint: "bg-amber-100 text-amber-800",
-    topics: ["Mixed puzzles", "Patterns", "Number sequences"],
+    topics: ["Mixed puzzles", "Patterns", "Number sequences", "Blood Relations", "Coded Relations", "Direction Sense", "Analogy"],
   },
   {
     id: "fast-calculation",
@@ -76,6 +78,86 @@ const learningGoalLabels = {
   calculation: "Improve calculation speed",
   confidence: "Build learning confidence",
   other: "Other",
+};
+const aptitudeLessons = [
+  {
+    id: "blood-relations",
+    topic: "Blood Relations",
+    area: "logical-thinking",
+    description: "Translate family clues one generation at a time.",
+    shortcut: "Start with the person speaking, mark each relationship, and move outward. Keep each clue’s point of view clear.",
+    question: "Maya says, “He is the son of my mother’s only daughter.” How is he related to Maya?",
+    answer: "Her son. Maya is her mother’s only daughter, so the boy is Maya’s son.",
+  },
+  {
+    id: "coded-relations",
+    topic: "Coded Relations",
+    area: "logical-thinking",
+    description: "Decode symbols by replacing each one with its meaning.",
+    shortcut: "Rewrite the expression in plain words first, then connect the people. Don’t assume a relation is reciprocal unless the code says so.",
+    question: "If P + Q means “P is the mother of Q” and Q × R means “Q is the brother of R,” how is P related to R?",
+    answer: "P is R’s mother: Q and R are siblings, and P is Q’s mother.",
+  },
+  {
+    id: "direction-sense",
+    topic: "Direction Sense",
+    area: "logical-thinking",
+    description: "Track turns on a simple compass before calculating distance.",
+    shortcut: "Sketch N/E/S/W. Cancel opposite movements, then use a right triangle for the shortest distance.",
+    question: "Walk 4 m east, then 3 m north. How far are you from the start?",
+    answer: "5 m. The legs are 4 and 3, so the shortest distance is √(4² + 3²) = 5 m.",
+  },
+  {
+    id: "analogy",
+    topic: "Analogy",
+    area: "logical-thinking",
+    description: "Find the exact relationship in the first pair and apply it to the second.",
+    shortcut: "Say the pair as a sentence (for example, “a bird lives in a nest”). Check that the same sentence fits the answer pair.",
+    question: "Bird : nest :: bee : ?",
+    answer: "Hive. A nest is the home of a bird; a hive is the home of a bee.",
+  },
+  {
+    id: "hcf-lcm",
+    topic: "HCF & LCM",
+    area: "numerical-aptitude",
+    description: "Use prime factors to find the greatest common factor and least common multiple.",
+    shortcut: "HCF uses only shared primes at their smallest powers; LCM uses every prime at its largest power.",
+    question: "Find the HCF and LCM of 18 and 24.",
+    answer: "18 = 2 × 3² and 24 = 2³ × 3. HCF = 2 × 3 = 6; LCM = 2³ × 3² = 72.",
+  },
+  {
+    id: "number-system",
+    topic: "Number System",
+    area: "numerical-aptitude",
+    description: "Use place-value patterns and divisibility rules to avoid long division.",
+    shortcut: "For divisibility by 3 or 9, add the digits. For 11, find the difference between alternating digit sums.",
+    question: "Is 5,913 divisible by 9?",
+    answer: "Yes. Its digit sum is 5 + 9 + 1 + 3 = 18, which is divisible by 9.",
+  },
+  {
+    id: "remainders",
+    topic: "Remainder Theorem",
+    area: "numerical-aptitude",
+    description: "Reduce powers and products modulo the divisor instead of calculating huge numbers.",
+    shortcut: "Look for a repeating remainder cycle; replace a whole cycle with remainder 1 (or 0) before finishing.",
+    question: "What is the remainder when 2¹⁰ is divided by 7?",
+    answer: "2³ leaves remainder 1 when divided by 7. Since 2¹⁰ = (2³)³ × 2, the remainder is 2.",
+  },
+  {
+    id: "averages",
+    topic: "Average",
+    area: "numerical-aptitude",
+    description: "Balance values around a convenient middle number to calculate quickly.",
+    shortcut: "Pair low and high values, or use average = total ÷ number of values. Small deviations from a round number are easy to sum.",
+    question: "Find the average of 18, 22, 25, and 27.",
+    answer: "23. Pair to get 18 + 27 = 45 and 22 + 25 = 47; (45 + 47) ÷ 4 = 23.",
+  },
+];
+const lessonRecommendations = {
+  math: ["hcf-lcm", "number-system", "remainders", "averages"],
+  logic: ["blood-relations", "coded-relations", "direction-sense", "analogy"],
+  calculation: ["averages", "hcf-lcm", "number-system", "remainders"],
+  confidence: ["analogy", "averages", "blood-relations", "number-system"],
 };
 
 function formatBirthDate(value) {
@@ -589,17 +671,54 @@ function ActivityStreak({ summary }) {
 }
 
 export default function Home() {
-  const { name } = useOutletContext();
+  const { name, user } = useOutletContext();
   const { hash } = useLocation();
+  const navigate = useNavigate();
   const practiceSection = useRef(null);
+  const questionTabRef = useRef(null);
+  const learnTabRef = useRef(null);
+  const dashboardTab = hash === "#learn" ? "learn" : "questions";
   const summary = useQuizSummary();
   const firstName = name.split(/\s+/)[0];
+  const recommendedLessons = lessonRecommendations[user?.learningGoal] || [];
 
   useEffect(() => {
-    if (hash === "#practice") {
+    if (hash === "#practice" && dashboardTab === "questions") {
       practiceSection.current?.scrollIntoView();
     }
-  }, [hash]);
+  }, [hash, dashboardTab]);
+
+  function selectDashboardTab(tab) {
+    navigate(
+      { pathname: "/home", hash: tab === "learn" ? "#learn" : "#questions" },
+      { replace: true },
+    );
+  }
+
+  function handleDashboardTabKeyDown(event) {
+    const tabs = [
+      { id: "questions", ref: questionTabRef },
+      { id: "learn", ref: learnTabRef },
+    ];
+    const currentIndex = tabs.findIndex(({ id }) => id === dashboardTab);
+    let nextIndex = currentIndex;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    selectDashboardTab(tabs[nextIndex].id);
+    tabs[nextIndex].ref.current?.focus();
+  }
 
   return (
     <>
@@ -607,43 +726,166 @@ export default function Home() {
         <div className="relative z-10 max-w-xl md:max-w-[65%]">
           <h1 id="welcome-heading" className="wrap-anywhere text-3xl leading-tight font-black tracking-tight sm:text-5xl">Welcome, {firstName}!</h1>
           <p className="mt-3 max-w-md text-base leading-7 text-violet-100 sm:text-lg">
-            Pick a practice mode to work on your maths, logic, or calculation speed.
+            Choose a question set to practise or open a lesson to learn each topic step by step.
           </p>
-          <a href="#practice" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-violet-800 hover:bg-violet-100 sm:px-5">
-            Explore practice modes <ArrowRight size={17} aria-hidden="true" />
+          <a href="#dashboard-tabs" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-violet-800 hover:bg-violet-100 sm:px-5">
+            Choose a learning path <ArrowRight size={17} aria-hidden="true" />
           </a>
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-[36%] place-items-center md:grid">
           <div className="dashboard-hero-ring dashboard-hero-ring--outer absolute size-64 rounded-full border border-white/15" />
           <div className="dashboard-hero-ring dashboard-hero-ring--inner absolute size-52 rounded-full border border-white/20" />
-          <div className="dashboard-hero-card relative grid size-32 rotate-6 place-items-center rounded-4xl border border-white/30 bg-white/15 text-white shadow-xl shadow-indigo-950/20">
+          <div className="dashboard-hero-card pointer-events-auto relative grid size-32 rotate-6 place-items-center rounded-4xl border border-white/30 bg-white/15 text-white shadow-xl shadow-indigo-950/20">
             <Brain className="dashboard-hero-brain" size={76} strokeWidth={1.5} />
             <Sparkles className="dashboard-hero-sparkle absolute -top-4 -right-5 text-amber-200" size={29} />
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="practice-heading" id="practice" ref={practiceSection} className="mt-8 scroll-mt-6 sm:mt-10">
-        <h2 id="practice-heading" className="text-2xl font-extrabold tracking-tight">Practice modes</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {practiceModes.map(({ id, name: modeName, description, icon: Icon, tint }) => (
-            <Link
-              key={id}
-              to={`/home/practice/${id}`}
-              className={`group flex flex-col items-start p-5 transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-900/5 sm:p-6 ${panelClass}`}
-            >
-              <span className={`grid size-12 place-items-center rounded-xl ${tint}`}>
-                <Icon size={24} aria-hidden="true" />
-              </span>
-              <h3 className="mt-4 text-lg font-extrabold">{modeName}</h3>
-              <p className="mt-1 mb-4 text-sm leading-6 text-slate-600">{description}</p>
-              <span className="mt-auto inline-flex items-center gap-2 text-sm font-bold text-violet-700 group-hover:underline">
-                Set up practice <ArrowRight size={16} aria-hidden="true" />
-              </span>
-            </Link>
-          ))}
+      <div id="dashboard-tabs" className="mt-8 scroll-mt-6 sm:mt-10">
+        <div role="tablist" aria-label="Dashboard learning options" className="grid grid-cols-2 gap-2 rounded-2xl border border-violet-100 bg-white p-2">
+          <button
+            id="questions-tab"
+            type="button"
+            role="tab"
+            ref={questionTabRef}
+            tabIndex={dashboardTab === "questions" ? 0 : -1}
+            aria-selected={dashboardTab === "questions"}
+            aria-controls="questions-panel"
+            onClick={() => selectDashboardTab("questions")}
+            onKeyDown={handleDashboardTabKeyDown}
+            className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-extrabold transition-colors motion-reduce:transition-none ${
+              dashboardTab === "questions" ? "bg-violet-700 text-white shadow-sm" : "text-slate-600 hover:bg-violet-50 hover:text-violet-900"
+            }`}
+          >
+            <Lightbulb size={17} aria-hidden="true" /> Practice questions
+          </button>
+          <button
+            id="learn-tab"
+            type="button"
+            role="tab"
+            ref={learnTabRef}
+            tabIndex={dashboardTab === "learn" ? 0 : -1}
+            aria-selected={dashboardTab === "learn"}
+            aria-controls="learn-panel"
+            onClick={() => selectDashboardTab("learn")}
+            onKeyDown={handleDashboardTabKeyDown}
+            className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-extrabold transition-colors motion-reduce:transition-none ${
+              dashboardTab === "learn" ? "bg-violet-700 text-white shadow-sm" : "text-slate-600 hover:bg-violet-50 hover:text-violet-900"
+            }`}
+          >
+            <BookOpen size={17} aria-hidden="true" /> Learn topics
+          </button>
+        </div>
+
+        <section
+          id="questions-panel"
+          role="tabpanel"
+          aria-labelledby="questions-tab"
+          tabIndex={0}
+          hidden={dashboardTab !== "questions"}
+          className="mt-6 scroll-mt-6"
+        >
+          <section aria-labelledby="practice-heading" id="practice" ref={practiceSection}>
+            <h2 id="practice-heading" className="text-2xl font-extrabold tracking-tight">Practice modes</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Choose a subject, topic, difficulty, and session length. Each aptitude topic has 30 questions per difficulty, enough for a full practice session.
+            </p>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              {practiceModes.map(({ id, name: modeName, description, icon: Icon, tint }) => (
+                <Link
+                  key={id}
+                  to={`/home/practice/${id}`}
+                  className={`group flex flex-col items-start p-5 transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-900/5 sm:p-6 ${panelClass}`}
+                >
+                  <span className={`grid size-12 place-items-center rounded-xl ${tint}`}>
+                    <Icon size={24} aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 text-lg font-extrabold">{modeName}</h3>
+                  <p className="mt-1 mb-4 text-sm leading-6 text-slate-600">{description}</p>
+                  <span className="mt-auto inline-flex items-center gap-2 text-sm font-bold text-violet-700 group-hover:underline">
+                    Set up practice <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </section>
+
+        <section
+          id="learn-panel"
+          role="tabpanel"
+          aria-labelledby="learn-tab"
+          tabIndex={0}
+          hidden={dashboardTab !== "learn"}
+          className="mt-6 scroll-mt-6"
+        >
+        <section aria-labelledby="lessons-heading" id="learn">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="lessons-heading" className="text-2xl font-extrabold tracking-tight">Question-solving lessons</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+              {recommendedLessons.length
+                ? `Based on your goal to ${learningGoalLabels[user.learningGoal].toLowerCase()}, we’ve put the most relevant lessons first.`
+                : "Explore quick methods and worked examples for numerical aptitude and logical thinking."}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-violet-100 px-3 py-1.5 text-xs font-bold text-violet-800">
+            <BookOpen size={15} aria-hidden="true" />
+            {recommendedLessons.length ? "Personalized for you" : "8 topic lessons"}
+          </span>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[...aptitudeLessons].sort((first, second) =>
+            Number(recommendedLessons.includes(second.id)) - Number(recommendedLessons.includes(first.id))
+          ).map((lesson) => {
+            const isRecommended = recommendedLessons.includes(lesson.id);
+            return (
+              <article
+                key={lesson.id}
+                className={`rounded-2xl border bg-white p-5 ${isRecommended ? "border-violet-300 ring-1 ring-violet-100" : "border-violet-100"}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-violet-700">
+                      {lesson.area === "numerical-aptitude" ? "Numerical aptitude" : "Logical thinking"}
+                    </p>
+                    <h3 className="mt-1 text-lg font-extrabold">{lesson.topic}</h3>
+                  </div>
+                  {isRecommended && (
+                    <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-800">
+                      Recommended
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{lesson.description}</p>
+                <p className="mt-3 rounded-xl bg-violet-50 px-3 py-2.5 text-sm leading-6 text-violet-950">
+                  <span className="font-bold">Shortcut: </span>{lesson.shortcut}
+                </p>
+                <Link
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-bold text-white hover:bg-violet-800"
+                  to={`/home/lessons/${lesson.id}`}
+                >
+                  Open full lesson <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <details className="group mt-3">
+                  <summary className="min-h-11 cursor-pointer list-none rounded-lg py-2 text-sm font-bold text-violet-700 hover:text-violet-900 [&::-webkit-details-marker]:hidden">
+                    Try a worked example <span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-90">›</span>
+                  </summary>
+                  <div className="border-t border-slate-100 pt-3">
+                    <p className="text-sm leading-6">{lesson.question}</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      <span className="font-bold text-slate-800">Answer: </span>{lesson.answer}
+                    </p>
+                  </div>
+                </details>
+              </article>
+            );
+          })}
         </div>
       </section>
+        </section>
+      </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <ProgressPanel summary={summary} />

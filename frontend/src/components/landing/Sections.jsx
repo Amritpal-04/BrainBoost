@@ -23,6 +23,25 @@ const steps = [
   { title: "Track Your Growth", description: "Review your results and see where to focus next.", icon: ChartNoAxesColumnIncreasing },
 ];
 
+function handleBrainPointerMove(event) {
+  if (event.pointerType === "touch") return;
+
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+  const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+  const target = event.currentTarget;
+
+  target.style.setProperty("--brain-tilt-x", `${-y * 9}deg`);
+  target.style.setProperty("--brain-tilt-y", `${x * 9}deg`);
+  target.style.setProperty("--brain-tilt-z", `${x * 3}deg`);
+}
+
+function resetBrainTilt(event) {
+  event.currentTarget.style.setProperty("--brain-tilt-x", "0deg");
+  event.currentTarget.style.setProperty("--brain-tilt-y", "0deg");
+  event.currentTarget.style.setProperty("--brain-tilt-z", "0deg");
+}
+
 export function HeroSection() {
   return (
     <section id="top" className="bb-section bb-hero" aria-labelledby="bb-hero-title">
@@ -44,7 +63,11 @@ export function HeroSection() {
             <span className="bb-symbol bb-times">×</span>
             <span className="bb-symbol bb-divide">÷</span>
             <span className="bb-symbol bb-minus">−</span>
-            <div className="bb-brain-tilt">
+            <div
+              className="bb-brain-tilt"
+              onPointerMove={handleBrainPointerMove}
+              onPointerLeave={resetBrainTilt}
+            >
               <img className="bb-brain-image" src={brainImage} width="1254" height="1254" alt="" fetchPriority="high" />
             </div>
           </div>
@@ -101,7 +124,13 @@ export function BenefitsSection() {
           <div className="bb-benefit-scene" data-reveal>
             <span className="bb-orbit bb-orbit-one" />
             <span className="bb-orbit bb-orbit-two" />
-            <img src={brainImage} width="1254" height="1254" alt="" loading="lazy" />
+            <div
+              className="bb-brain-tilt bb-brain-tilt--benefit"
+              onPointerMove={handleBrainPointerMove}
+              onPointerLeave={resetBrainTilt}
+            >
+              <img className="bb-benefit-brain" src={brainImage} width="1254" height="1254" alt="" loading="lazy" />
+            </div>
             <span className="bb-art-tile"><ChartNoAxesColumnIncreasing size={29} /></span>
             <span className="bb-art-tile"><Trophy size={29} /></span>
             <span className="bb-art-tile"><Brain size={29} /></span>

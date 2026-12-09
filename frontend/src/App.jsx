@@ -1,5 +1,5 @@
 import './App.css'
-import { useLayoutEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
@@ -9,6 +9,9 @@ import Quiz from './pages/Quiz';
 import StudentLayout from './pages/StudentLayout';
 import Leaderboard from './pages/Leaderboard';
 import Abacus from './pages/Abacus';
+import BloodRelationsLesson from './pages/BloodRelationsLesson';
+
+const AptitudeTopicLesson = lazy(() => import('./pages/AptitudeTopicLesson'));
 
 function App() {
   const { pathname, hash } = useLocation();
@@ -31,6 +34,15 @@ function App() {
           <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="profile" element={<StudentProfile />} />
           <Route path="abacus" element={<Abacus />} />
+          <Route path="lessons/blood-relations" element={<BloodRelationsLesson />} />
+          <Route
+            path="lessons/:topicId"
+            element={
+              <Suspense fallback={<p role="status" className="p-4 text-sm text-slate-600">Loading lesson…</p>}>
+                <AptitudeTopicLesson />
+              </Suspense>
+            }
+          />
         </Route>
       </Routes>
     </div>

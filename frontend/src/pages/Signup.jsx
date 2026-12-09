@@ -417,6 +417,9 @@ function Signup() {
                     <option value="confidence">Build learning confidence</option>
                     <option value="other">Other</option>
                   </select>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                    We’ll use your goal to recommend question-solving lessons on your dashboard.
+                  </p>
                 </div>
               </div>
             )}

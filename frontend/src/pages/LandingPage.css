@@ -150,9 +150,10 @@
   height: 56%;
   border: 1px solid rgb(136 72 234 / 24%);
   border-radius: 50%;
+  animation: bb-orbit-pulse 8s ease-in-out infinite;
 }
 .bb-orbit-one { rotate: -31deg; }
-.bb-orbit-two { rotate: 31deg; }
+.bb-orbit-two { rotate: 31deg; animation-delay: -4s; }
 .bb-brain-image {
   width: 83%;
   height: auto;
@@ -161,8 +162,18 @@
   animation: bb-brain-breathe 5.6s ease-in-out infinite;
 }
 
-.bb-brain-tilt { width: 83%; }
+.bb-brain-tilt {
+  width: 83%;
+  transform: perspective(900px)
+    rotateX(var(--brain-tilt-x, 0deg))
+    rotateY(var(--brain-tilt-y, 0deg))
+    rotateZ(var(--brain-tilt-z, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(.2, .75, .25, 1);
+}
 .bb-brain-tilt .bb-brain-image { width: 100%; }
+.bb-brain-tilt--benefit { width: 69%; }
+.bb-brain-tilt--benefit .bb-benefit-brain { width: 100%; }
 
 .bb-symbol, .bb-art-tile {
   position: absolute;
@@ -189,6 +200,18 @@
 .bb-divide { right: 2%; bottom: 18%; rotate: -10deg; animation-delay: -4s; }
 .bb-minus { left: 6%; bottom: 13%; rotate: 9deg; animation-delay: -6s; }
 @keyframes bb-float { 50% { transform: translateY(-9px); } }
+@keyframes bb-orbit-pulse {
+  0%, 100% {
+    opacity: .58;
+    scale: .97;
+    box-shadow: 0 0 10px rgb(136 72 234 / 8%);
+  }
+  50% {
+    opacity: 1;
+    scale: 1.035;
+    box-shadow: 0 0 24px rgb(136 72 234 / 20%);
+  }
+}
 @keyframes bb-brain-breathe {
   0%, 100% {
     transform: translateY(0) scale(1) rotate(0deg);
@@ -386,4 +409,5 @@
 @media (prefers-reduced-motion: reduce) {
   html:has(.landing) { scroll-behavior: auto; }
   .landing *, .landing *::before, .landing *::after { animation: none; transition: none; }
+  .bb-brain-tilt { transform: none; }
 }

@@ -31,6 +31,27 @@ body {
   background-attachment: fixed;
 }
 
+.lesson-visual-line.is-active {
+  animation: lesson-visual-focus 420ms ease-out;
+}
+
+@keyframes lesson-visual-focus {
+  from {
+    opacity: 0.65;
+    transform: translateX(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-visual-line.is-active {
+    animation: none;
+  }
+}
+
 .auth-bubble {
   pointer-events: none;
   transform-origin: center;
@@ -68,6 +89,26 @@ body {
 
 .dashboard-hero-card {
   animation: dashboard-hero-float 4s ease-in-out infinite;
+  transition:
+    rotate 300ms ease,
+    scale 300ms ease,
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.dashboard-hero-card:hover {
+  rotate: 0deg;
+  scale: 1.08;
+  background-color: rgb(255 255 255 / 28%);
+  box-shadow: 0 24px 48px rgb(30 27 75 / 35%);
+}
+
+.dashboard-hero-card:hover .dashboard-hero-brain {
+  animation: dashboard-hero-brain-pop 650ms ease-out;
+}
+
+.dashboard-hero-card:hover .dashboard-hero-sparkle {
+  animation: dashboard-hero-sparkle-spin 650ms ease-out;
 }
 
 .dashboard-hero-brain {
@@ -169,6 +210,19 @@ body {
   50% { transform: scale(1.08); }
 }
 
+@keyframes dashboard-hero-brain-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  75% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dashboard-hero-sparkle-spin {
+  0% { transform: scale(0.85) rotate(-30deg); }
+  65% { transform: scale(1.25) rotate(25deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
 @keyframes dashboard-hero-twinkle {
   0%, 100% { opacity: 0.65; transform: scale(0.85) rotate(-12deg); }
   50% { opacity: 1; transform: scale(1.1) rotate(12deg); }
@@ -203,6 +257,8 @@ body {
   .auth-bubble,
   .dashboard-hero-ring,
   .dashboard-hero-card,
+  .dashboard-hero-card:hover .dashboard-hero-brain,
+  .dashboard-hero-card:hover .dashboard-hero-sparkle,
   .dashboard-hero-brain,
   .dashboard-hero-sparkle,
   .streak-fire-art *,
@@ -210,6 +266,10 @@ body {
   .streak-freeze-animation {
     animation: none;
     will-change: auto;
+  }
+
+  .dashboard-hero-card {
+    transition: none;
   }
 }
 
