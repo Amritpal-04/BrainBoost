@@ -396,44 +396,48 @@ function Signup() {
                   </Suspense>
                   <p className="mt-2 text-sm text-slate-500">Select your country to format and validate the number.</p>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="educationLevel">
-                    Education level (optional)
-                  </label>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
-                    id="educationLevel"
-                    name="educationLevel"
-                    value={signupInfo.educationLevel}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select your level</option>
-                    <option value="primary">Primary school</option>
-                    <option value="middle">Middle school</option>
-                    <option value="high">High school</option>
-                    <option value="college">College or university</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="learningGoal">
-                    Learning goal (optional)
-                  </label>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
-                    id="learningGoal"
-                    name="learningGoal"
-                    value={signupInfo.learningGoal}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select a goal</option>
-                    <option value="math">Improve math skills</option>
-                    <option value="logic">Build logical thinking</option>
-                    <option value="calculation">Improve calculation speed</option>
-                    <option value="confidence">Build learning confidence</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
+                {signupInfo.role === "student" && (
+                  <>
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="educationLevel">
+                        Education level (optional)
+                      </label>
+                      <select
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+                        id="educationLevel"
+                        name="educationLevel"
+                        value={signupInfo.educationLevel}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select your level</option>
+                        <option value="primary">Primary school</option>
+                        <option value="middle">Middle school</option>
+                        <option value="high">High school</option>
+                        <option value="college">College or university</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="learningGoal">
+                        Learning goal (optional)
+                      </label>
+                      <select
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+                        id="learningGoal"
+                        name="learningGoal"
+                        value={signupInfo.learningGoal}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select a goal</option>
+                        <option value="math">Improve math skills</option>
+                        <option value="logic">Build logical thinking</option>
+                        <option value="calculation">Improve calculation speed</option>
+                        <option value="confidence">Build learning confidence</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                  </>
+                )}
               </div>
             )}
             <div className="flex gap-3">

@@ -43,6 +43,8 @@ function App() {
               <Route path="leaderboard" element={<Leaderboard />} />
               <Route path="profile" element={<StudentProfile />} />
               <Route path="abacus" element={<Abacus />} />
+              <Route path="lessons/blood-relations" element={<BloodRelationsLesson />} />
+              <Route path="lessons/:topicId" element={<AptitudeTopicLesson />} />
             </Route>
 
             <Route path="/tests" element={<StudentLayout />}>
@@ -63,7 +65,6 @@ function App() {
           </Route>
         </Routes>
       </Suspense>
->>>>>>> teacher-student-rbac
     </div>
   );
 }
