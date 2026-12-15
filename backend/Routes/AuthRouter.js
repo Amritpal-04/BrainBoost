@@ -1,4 +1,6 @@
 const router = require('express').Router();
+const { ensureAuth } = require('../Middlewares/ensureAuth');
+router.get('/me', ensureAuth, (req, res) => res.json({ success: true, data: req.user }));
 const {
   signupValidation,
   usernameAvailabilityValidation,
