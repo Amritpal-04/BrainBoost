@@ -63,7 +63,6 @@ function App() {
           </Route>
         </Routes>
       </Suspense>
->>>>>>> teacher-student-rbac
     </div>
   );
 }
