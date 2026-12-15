@@ -1,5 +1,6 @@
+import { API } from "../services/quizApi";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import { Brain, Sparkles } from "lucide-react";
 import phoneLabels from "react-phone-number-input/locale/en.json";
@@ -32,6 +33,7 @@ function getAge(birthDate) {
 
 function Signup() {
   const [signupInfo, setSignupInfo] = useState(() => ({
+    role: "student",
     name: "",
     email: "",
     password: "",
@@ -47,6 +49,7 @@ function Signup() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [maxBirthDate] = useState(() => new Date().toISOString().slice(0, 10));
   const normalizedUsername = signupInfo.username.trim().toLowerCase();
   const visibleUsernameStatus = usernameCheck.username === normalizedUsername
@@ -63,7 +66,7 @@ function Signup() {
       setUsernameCheck({ username: normalizedUsername, status: "checking" });
       try {
         const response = await fetch(
-          `http://localhost:8080/auth/username-availability?username=${encodeURIComponent(normalizedUsername)}`,
+          `${API}/auth/username-availability?username=${encodeURIComponent(normalizedUsername)}`,
           { signal: controller.signal },
         );
         const result = await response.json();
@@ -107,12 +110,14 @@ function Signup() {
     }
     setIsSubmitting(true);
     try {
-      const response = await fetch("http://localhost:8080/auth/signup", {
+      const response = await fetch(API + "/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...signupInfo,
           username: normalizedUsername,
+          educationLevel: signupInfo.role === "student" ? signupInfo.educationLevel : undefined,
+          learningGoal: signupInfo.role === "student" ? signupInfo.learningGoal : undefined,
         }),
       });
       const result = await response.json();
@@ -127,7 +132,7 @@ function Signup() {
       }
 
       handleSuccess(result.message || "Signup successful.");
-      setTimeout(() => navigate("/login"), 1000);
+      setTimeout(() => navigate("/login", { state: { returnTo: state?.returnTo } }), 1000);
     } catch (error) {
       handleError(
         error instanceof TypeError
@@ -215,6 +220,17 @@ function Signup() {
           >
             {step === 1 ? (
               <>
+                <fieldset>
+                  <legend className="mb-2 text-sm font-bold text-slate-700">I am joining as a</legend>
+                  <div className="grid grid-cols-2 gap-3">
+                    {["student", "teacher"].map(role => (
+                      <label key={role} className={`cursor-pointer rounded-xl border p-4 text-center font-bold ${signupInfo.role === role ? "border-violet-600 bg-violet-50 text-violet-900" : "border-slate-200 text-slate-700"}`}>
+                        <input className="mr-2" type="radio" name="role" value={role} checked={signupInfo.role === role} onChange={handleChange} required />
+                        {role === "teacher" ? "Teacher" : "Student"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="name">
                     Your name
@@ -380,47 +396,48 @@ function Signup() {
                   </Suspense>
                   <p className="mt-2 text-sm text-slate-500">Select your country to format and validate the number.</p>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="educationLevel">
-                    Education level (optional)
-                  </label>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
-                    id="educationLevel"
-                    name="educationLevel"
-                    value={signupInfo.educationLevel}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select your level</option>
-                    <option value="primary">Primary school</option>
-                    <option value="middle">Middle school</option>
-                    <option value="high">High school</option>
-                    <option value="college">College or university</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="learningGoal">
-                    Learning goal (optional)
-                  </label>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
-                    id="learningGoal"
-                    name="learningGoal"
-                    value={signupInfo.learningGoal}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select a goal</option>
-                    <option value="math">Improve math skills</option>
-                    <option value="logic">Build logical thinking</option>
-                    <option value="calculation">Improve calculation speed</option>
-                    <option value="confidence">Build learning confidence</option>
-                    <option value="other">Other</option>
-                  </select>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    We’ll use your goal to recommend question-solving lessons on your dashboard.
-                  </p>
-                </div>
+                {signupInfo.role === "student" && (
+                  <>
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="educationLevel">
+                        Education level (optional)
+                      </label>
+                      <select
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+                        id="educationLevel"
+                        name="educationLevel"
+                        value={signupInfo.educationLevel}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select your level</option>
+                        <option value="primary">Primary school</option>
+                        <option value="middle">Middle school</option>
+                        <option value="high">High school</option>
+                        <option value="college">College or university</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="learningGoal">
+                        Learning goal (optional)
+                      </label>
+                      <select
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+                        id="learningGoal"
+                        name="learningGoal"
+                        value={signupInfo.learningGoal}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select a goal</option>
+                        <option value="math">Improve math skills</option>
+                        <option value="logic">Build logical thinking</option>
+                        <option value="calculation">Improve calculation speed</option>
+                        <option value="confidence">Build learning confidence</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                  </>
+                )}
               </div>
             )}
             <div className="flex gap-3">
@@ -449,6 +466,7 @@ function Signup() {
             <Link
               className="font-bold text-violet-700 hover:text-violet-900"
               to="/login"
+              state={{ returnTo: state?.returnTo }}
             >
               Log in
             </Link>

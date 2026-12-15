@@ -1,3 +1,4 @@
+import JoinTest from "../components/tests/JoinTest";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -196,10 +197,11 @@ function PracticeLink() {
   );
 }
 
-function useQuizSummary() {
+function useQuizSummary(enabled = true) {
   const [summary, setSummary] = useState(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     fetchSummary()
       .then((data) => {
@@ -209,7 +211,7 @@ function useQuizSummary() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   return summary;
 }
@@ -742,6 +744,8 @@ export default function Home() {
         </div>
       </section>
 
+      <JoinTest />
+
       <div id="dashboard-tabs" className="mt-8 scroll-mt-6 sm:mt-10">
         <div role="tablist" aria-label="Dashboard learning options" className="grid grid-cols-2 gap-2 rounded-2xl border border-violet-100 bg-white p-2">
           <button
@@ -914,16 +918,17 @@ export function StudentProfile() {
   const { user, name, initials } = useOutletContext();
   const { theme, setTheme } = useTheme();
   const age = getAge(user?.birthDate);
-  const summary = useQuizSummary();
+  const isTeacher = user?.role === "teacher";
+  const summary = useQuizSummary(!isTeacher);
 
   return (
     <>
       <h1 className="text-3xl font-black tracking-tight">Profile</h1>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.6fr)]">
+      <div className={`mt-5 grid items-start gap-5 ${isTeacher ? "max-w-5xl" : "xl:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.6fr)]"}`}>
         <section aria-label="Account details" className={`p-6 ${panelClass}`}>
           <div>
             <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-violet-100 text-xl font-extrabold text-violet-800">{initials}</span>
-            <dl className="mt-5 grid gap-4">
+            <dl className={`mt-5 grid gap-4 ${isTeacher ? "sm:grid-cols-2 xl:grid-cols-3" : ""}`}>
               <div>
                 <dt className="text-sm font-medium text-slate-600">Display name</dt>
                 <dd className="mt-1 wrap-anywhere font-bold">{name}</dd>
@@ -958,20 +963,20 @@ export function StudentProfile() {
                 <dt className="text-sm font-medium text-slate-600">Phone country</dt>
                 <dd className="mt-1 wrap-anywhere font-bold">{user?.phoneCountry || "Unavailable"}</dd>
               </div>
-              {user?.educationLevel && (
+              {!isTeacher && user?.educationLevel && (
                 <div>
                   <dt className="text-sm font-medium text-slate-600">Education level</dt>
                   <dd className="mt-1 wrap-anywhere font-bold">{educationLevelLabels[user.educationLevel] || user.educationLevel}</dd>
                 </div>
               )}
-              {user?.learningGoal && (
+              {!isTeacher && user?.learningGoal && (
                 <div>
                   <dt className="text-sm font-medium text-slate-600">Learning goal</dt>
                   <dd className="mt-1 wrap-anywhere font-bold">{learningGoalLabels[user.learningGoal] || user.learningGoal}</dd>
                 </div>
               )}
             </dl>
-            <div className="mt-6 border-t border-slate-200 pt-5">
+            <div className={`mt-6 border-t border-slate-200 pt-5 ${isTeacher ? "max-w-md" : ""}`}>
               <h2 className="text-lg font-extrabold">Appearance</h2>
               <p className="mt-1 text-sm leading-6 text-slate-600">
                 Choose how BrainBoost looks on this device.
@@ -995,7 +1000,7 @@ export function StudentProfile() {
             </div>
           </div>
         </section>
-        <ActivityStreak summary={summary} />
+        {!isTeacher && <ActivityStreak summary={summary} />}
       </div>
       <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
         © 2026 BrainBoost. All rights reserved.

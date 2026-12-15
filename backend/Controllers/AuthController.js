@@ -15,7 +15,7 @@ const signup = async (req, res) => {
   try {
     const {
       name, email, username, birthDate, gender, phoneNumber, phoneCountry,
-      educationLevel, learningGoal,
+      educationLevel, learningGoal, role = "student",
     } = req.body;
     const password = getPassword(req.body);
 
@@ -50,6 +50,7 @@ const signup = async (req, res) => {
     }
 
     const userModel = new UserModel({
+      role,
       name: name.trim(),
       email: normalizedEmail,
       username: normalizedUsername,
@@ -107,9 +108,12 @@ const login = async (req, res) => {
       return res.status(403).json({ message: errorMsg, success: false });
     }
 
+    if (!process.env.JWT_SECRET?.trim()) {
+      return res.status(503).json({ success: false, message: "Authentication is not configured on the server." });
+    }
     const jwtToken = jwt.sign(
       { id: user._id, email: user.email },
-      process.env.JWT_SECRET || "secret-123",
+      process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
@@ -119,6 +123,7 @@ const login = async (req, res) => {
       token: jwtToken,
       user: {
         id: user._id,
+        role: user.role || "student",
         name: user.name,
         email: user.email,
         username: user.username,
