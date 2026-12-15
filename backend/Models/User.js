@@ -2,8 +2,6 @@ const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
 
 const UserSchema = new Schema({
-    role: { type: String, enum: ['student', 'teacher'], default: 'student', immutable: true },
-    createdAt: { type: Date, default: Date.now },
     name: {
         type: String,
         required: true,

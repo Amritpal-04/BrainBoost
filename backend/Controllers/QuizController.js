@@ -1,8 +1,6 @@
 const Question = require("../Models/Question");
 const QuizAttempt = require("../Models/QuizAttempt");
 const { modes } = require("../data/questions");
-const { evaluateQuestion } = require("../services/evaluateQuestion");
-const { practiceScope } = require("../services/questionScope");
 
 const difficulties = ["Easy", "Medium", "Hard"];
 const allowedCounts = [10, 20, 30];
@@ -42,7 +40,6 @@ const listQuestions = async (req, res) => {
     }
 
     const filter = {
-      ...practiceScope,
       modeId,
       topic: topics.length ? topic : "",
       difficulty,
@@ -95,7 +92,6 @@ const submitQuiz = async (req, res) => {
     }
 
     const questions = await Question.find({
-      ...practiceScope,
       modeId,
       topic: storedTopic,
       difficulty,
@@ -111,7 +107,15 @@ const submitQuiz = async (req, res) => {
         const question = questionById.get(answer.questionId);
         if (!question) return null;
         const choiceIndex = Number(answer.choiceIndex);
-        return evaluateQuestion(question, choiceIndex);
+        const correct = choiceIndex === question.correctIndex;
+        return {
+          questionId: question.key,
+          prompt: question.prompt,
+          selected: question.choices[choiceIndex] ?? "No answer",
+          correctChoice: question.choices[question.correctIndex],
+          correct,
+          explanation: question.explanation,
+        };
       })
       .filter(Boolean);
 

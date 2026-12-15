@@ -1,8 +1,5 @@
-import { API } from "../services/quizApi";
-import { useAuth } from "../hooks/useAuth";
-import { dashboardFor, safeReturn } from "../services/authNavigation";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import { Brain, Sparkles } from "lucide-react";
 import { handleError, handleSuccess } from "../utils";
@@ -11,8 +8,6 @@ function Login() {
   const [loginInfo, setLoginInfo] = useState({ email: "", password: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const { refresh } = useAuth();
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -28,7 +23,7 @@ function Login() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(API + "/auth/login", {
+      const response = await fetch("http://localhost:8080/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(loginInfo),
@@ -43,8 +38,7 @@ function Login() {
       sessionStorage.setItem("token", result.token);
       sessionStorage.setItem("user", JSON.stringify(result.user));
       handleSuccess(result.message || "Welcome back!");
-      const account = await refresh();
-      navigate(account.role === "student" ? safeReturn(state?.returnTo) || "/home" : dashboardFor(account), { replace: true });
+      navigate("/home");
     } catch (error) {
       handleError(
         error instanceof TypeError
@@ -158,7 +152,6 @@ function Login() {
             <Link
               className="font-bold text-violet-700 hover:text-violet-900"
               to="/signup"
-              state={{ returnTo: safeReturn(state?.returnTo) }}
             >
               Create an account
             </Link>

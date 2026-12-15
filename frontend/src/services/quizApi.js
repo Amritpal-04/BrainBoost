@@ -1,4 +1,4 @@
-export const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8080`;
+const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8080`;
 
 function authHeaders() {
   const token = sessionStorage.getItem("token");
@@ -8,16 +8,14 @@ function authHeaders() {
   };
 }
 
-export async function request(path, options = {}) {
+async function request(path, options = {}) {
   const response = await fetch(`${API}${path}`, {
     ...options,
     headers: { ...authHeaders(), ...options.headers },
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.success === false) {
-    const error = new Error(result.message || "Something went wrong. Please try again.");
-    error.status = response.status;
-    throw error;
+    throw new Error(result.message || "Something went wrong. Please try again.");
   }
   return result.data;
 }

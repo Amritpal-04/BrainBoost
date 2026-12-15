@@ -4,7 +4,6 @@ const usernamePattern = /^[A-Za-z0-9_]{3,30}$/;
 
 const signupValidation = (req, res, next) => {
   const schema = Joi.object({
-    role: Joi.string().valid("teacher", "student").default("student"),
     name: Joi.string().min(3).max(100).required(),
     email: Joi.string().email().required(),
     username: Joi.string().pattern(usernamePattern).required(),

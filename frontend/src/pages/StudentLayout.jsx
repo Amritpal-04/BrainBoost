@@ -1,4 +1,3 @@
-import { useAuth } from "../hooks/useAuth";
 import {
   Brain,
   BookOpen,
@@ -26,13 +25,21 @@ const navigation = [
   { label: "Profile", to: "/home/profile", icon: UserRound },
 ];
 
+function getStoredUser() {
+  try {
+    return JSON.parse(sessionStorage.getItem("user") || "null");
+  } catch {
+    return null;
+  }
+}
+
 export default function StudentLayout() {
   const navigate = useNavigate();
-  const { user, refresh } = useAuth();
   if (!sessionStorage.getItem("token")) {
     return <Navigate to="/login" replace />;
   }
 
+  const user = getStoredUser();
   const name = user?.name?.trim() || "Learner";
   const initials = name.split(/\s+/).slice(0, 2)
     .map((part) => Array.from(part)[0]).join("").toUpperCase();
@@ -41,7 +48,6 @@ export default function StudentLayout() {
     sessionStorage.removeItem("token");
     sessionStorage.removeItem("user");
     handleSuccess("You have logged out.");
-    refresh().catch(() => {});
     navigate("/login", { replace: true });
   }
 

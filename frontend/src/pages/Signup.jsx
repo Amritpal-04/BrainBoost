@@ -1,6 +1,5 @@
-import { API } from "../services/quizApi";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import { Brain, Sparkles } from "lucide-react";
 import phoneLabels from "react-phone-number-input/locale/en.json";
@@ -33,7 +32,6 @@ function getAge(birthDate) {
 
 function Signup() {
   const [signupInfo, setSignupInfo] = useState(() => ({
-    role: "student",
     name: "",
     email: "",
     password: "",
@@ -49,7 +47,6 @@ function Signup() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
-  const { state } = useLocation();
   const [maxBirthDate] = useState(() => new Date().toISOString().slice(0, 10));
   const normalizedUsername = signupInfo.username.trim().toLowerCase();
   const visibleUsernameStatus = usernameCheck.username === normalizedUsername
@@ -66,7 +63,7 @@ function Signup() {
       setUsernameCheck({ username: normalizedUsername, status: "checking" });
       try {
         const response = await fetch(
-          `${API}/auth/username-availability?username=${encodeURIComponent(normalizedUsername)}`,
+          `http://localhost:8080/auth/username-availability?username=${encodeURIComponent(normalizedUsername)}`,
           { signal: controller.signal },
         );
         const result = await response.json();
@@ -110,14 +107,12 @@ function Signup() {
     }
     setIsSubmitting(true);
     try {
-      const response = await fetch(API + "/auth/signup", {
+      const response = await fetch("http://localhost:8080/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...signupInfo,
           username: normalizedUsername,
-          educationLevel: signupInfo.role === "student" ? signupInfo.educationLevel : undefined,
-          learningGoal: signupInfo.role === "student" ? signupInfo.learningGoal : undefined,
         }),
       });
       const result = await response.json();
@@ -132,7 +127,7 @@ function Signup() {
       }
 
       handleSuccess(result.message || "Signup successful.");
-      setTimeout(() => navigate("/login", { state: { returnTo: state?.returnTo } }), 1000);
+      setTimeout(() => navigate("/login"), 1000);
     } catch (error) {
       handleError(
         error instanceof TypeError
@@ -220,17 +215,6 @@ function Signup() {
           >
             {step === 1 ? (
               <>
-                <fieldset>
-                  <legend className="mb-2 text-sm font-bold text-slate-700">I am joining as a</legend>
-                  <div className="grid grid-cols-2 gap-3">
-                    {["student", "teacher"].map(role => (
-                      <label key={role} className={`cursor-pointer rounded-xl border p-4 text-center font-bold ${signupInfo.role === role ? "border-violet-600 bg-violet-50 text-violet-900" : "border-slate-200 text-slate-700"}`}>
-                        <input className="mr-2" type="radio" name="role" value={role} checked={signupInfo.role === role} onChange={handleChange} required />
-                        {role === "teacher" ? "Teacher" : "Student"}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="name">
                     Your name
@@ -433,6 +417,9 @@ function Signup() {
                     <option value="confidence">Build learning confidence</option>
                     <option value="other">Other</option>
                   </select>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                    We’ll use your goal to recommend question-solving lessons on your dashboard.
+                  </p>
                 </div>
               </div>
             )}
@@ -462,7 +449,6 @@ function Signup() {
             <Link
               className="font-bold text-violet-700 hover:text-violet-900"
               to="/login"
-              state={{ returnTo: state?.returnTo }}
             >
               Log in
             </Link>

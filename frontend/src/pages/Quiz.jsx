@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import QuestionChoices from "../components/quiz/QuestionChoices";
-import AnswerReview from "../components/quiz/AnswerReview";
 import { practiceModes } from "./Home";
 import { fetchQuestions, submitQuiz } from "../services/quizApi";
 
@@ -156,12 +154,26 @@ export default function Quiz() {
               Question {step + 1} of {questions.length}
             </h1>
             <p className="mt-4 text-lg font-bold leading-7">{current.prompt}</p>
-            <QuestionChoices
-              question={current}
-              selected={selected[current.id]}
-              disabled={submitting}
-              onSelect={index => setSelected(answers => ({ ...answers, [current.id]: index }))}
-            />
+            <div className="mt-5 grid gap-2">
+              {current.choices.map((choice, index) => {
+                const isSelected = selected[current.id] === index;
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setSelected((currentAnswers) => ({ ...currentAnswers, [current.id]: index }))}
+                    className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
+                      isSelected
+                        ? "border-violet-600 bg-violet-100 text-violet-900"
+                        : "border-slate-200 text-slate-700 hover:border-violet-300"
+                    }`}
+                  >
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
             <div className="mt-6 flex gap-3">
               {step > 0 && !isTimed && (
                 <button
@@ -207,7 +219,19 @@ export default function Quiz() {
             <h1 className="mt-3 text-3xl font-black tracking-tight">
               You scored {result.score}/{result.total}
             </h1>
-            <AnswerReview results={result.results} />
+            <ul className="mt-5 grid gap-3">
+              {result.results.map((item, index) => (
+                <li key={item.questionId} className="rounded-xl bg-slate-50 px-4 py-3">
+                  <p className="text-sm font-bold">
+                    {index + 1}. {item.prompt}
+                  </p>
+                  <p className={`mt-1 text-sm font-semibold ${item.correct ? "text-emerald-700" : "text-rose-700"}`}>
+                    {item.correct ? "Correct" : `Your answer: ${item.selected}. Correct answer: ${item.correctChoice}`}
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{item.explanation}</p>
+                </li>
+              ))}
+            </ul>
             <Link
               className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-violet-700 px-5 text-sm font-bold text-white hover:bg-violet-800"
               to="/home"
